@@ -37,7 +37,14 @@ good-practices /path/to/project # only the languages found there
 good-practices --dry-run /path  # show what it would do
 good-practices --all /path      # every rule, regardless of extensions
 good-practices --user-scope     # every rule in ~/.claude, for every project
+good-practices --compact /path  # top rules only, with a pointer to each full list
 ```
+
+`--compact` drops each file's "More rules to follow" list and leaves a line
+pointing to the full file in this package. Use it where a linter or analyzer
+already runs on every edit (for example through hook-n-hooks): the long lists
+cost context every time a file of that language is touched, and the linter
+reports those rules anyway.
 
 | System | Requirement | Where the command goes |
 | --- | --- | --- |
