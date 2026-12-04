@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Install good-practice rules for Claude Code into <path>/.claude for every technology found under <path>.
 #
-# Usage: install.sh [--dry-run] [--all] [path]      (path defaults to the current directory)
-#        install.sh --user-scope [--dry-run]        install every rule into ~/.claude, for all projects
+# Usage: install.sh [--dry-run] [--all] [--compact] [path]      (path defaults to the current directory)
+#        install.sh --user-scope [--dry-run] [--compact]        install every rule into ~/.claude, for all projects
 #        install.sh --install-cmd                   put the `good-practices` command on the PATH
 #
 #   macOS/Linux: bash. Windows: Git Bash (ships with Git for Windows, which Claude Code also uses).
@@ -14,6 +14,9 @@
 #   foreign ones first, and moves its own files that a newer version no longer ships into the backup.
 #
 #   --dry-run      show what it would do without writing
+#   --compact      install each file's top rules only; the "More rules to follow" list is replaced by
+#                  a pointer to the full file in this package. Use it where a linter already runs on
+#                  every edit: the list costs context each time a file of that language is touched.
 #   --all          install every rule regardless of the extensions found
 #   --user-scope   install every rule into ~/.claude/rules/good-practices; each rule still loads only
 #                  when Claude touches its language (don't combine with a per-project install)
@@ -29,6 +32,7 @@ readonly PRUNE_DIRS=".git node_modules bower_components .venv venv env __pycache
 .idea .vscode .terraform .claude"
 
 DRY=0
+COMPACT=0
 ALL=0
 USER_SCOPE=0
 TARGET="."
@@ -216,11 +220,24 @@ retire_obsolete() {
   return 0
 }
 
+# Print a rule file without its "More rules to follow" section, ending with a pointer to the full file.
+compact_rule() {
+  local src="$1"
+  local more
+  more="$(awk '/^## More rules to follow/{on=1; next} on && /^- /{n++} END{print n+0}' "$src")"
+  # Everything before the section, without the blank lines it leaves at the end.
+  awk '/^## More rules to follow/{exit} {print}' "$src" | awk 'NF{for(;n>0;n--)print ""; print; next}{n++}'
+  if [[ "$more" -gt 0 ]]; then
+    printf '\n%s more rules, by their analyzer title: %s\n' "$more" "$src"
+  fi
+}
+
 main() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --dry-run) DRY=1 ;;
       --all) ALL=1 ;;
+      --compact) COMPACT=1 ;;
       --user-scope) USER_SCOPE=1 ;;
       --install-cmd) install_cmd; exit 0 ;;
       -h|--help) usage ;;
@@ -267,10 +284,20 @@ main() {
   fi
   [[ $DRY -eq 0 ]] || echo "==> DRY RUN: nothing is written"
 
+  if [[ $COMPACT -eq 1 ]]; then
+    COMPACT_DIR="$(mktemp -d)"
+    trap 'rm -rf "$COMPACT_DIR"' EXIT
+    echo "==> compact: top rules only; full lists stay in $PKG/rules"
+  fi
   local rule
   for rule in $wanted; do
     [[ -f "$PKG/rules/$rule.md" ]] || die "missing $PKG/rules/$rule.md"
-    put "$PKG/rules/$rule.md" "$TARGET/$DEST_REL/$rule.md"
+    if [[ $COMPACT -eq 1 ]]; then
+      compact_rule "$PKG/rules/$rule.md" >"$COMPACT_DIR/$rule.md"
+      put "$COMPACT_DIR/$rule.md" "$TARGET/$DEST_REL/$rule.md"
+    else
+      put "$PKG/rules/$rule.md" "$TARGET/$DEST_REL/$rule.md"
+    fi
   done
   retire_obsolete "$TARGET/$DEST_REL"
 
