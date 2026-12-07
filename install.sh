@@ -257,7 +257,7 @@ main() {
   [[ "$TARGET" != "$PKG" ]] || die "the target is this package itself"
   BACKUP_DIR="$TARGET/.claude/good-practices-backup/$(date +%Y%m%d-%H%M%S)"
 
-  local wanted="00-how-to secrets repo"
+  local wanted="00-how-to secrets repo workflow"
   local found=""
   local token
   local mapped

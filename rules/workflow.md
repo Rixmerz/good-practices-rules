@@ -1,0 +1,34 @@
+<!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
+# Good practices: how to work (every task)
+
+Unlike the other files, these rules come from no linter: no tool can check them, so they are yours to keep.
+
+## Before writing
+
+- Read the code you are about to change, and its callers and tests. The code is the source of truth, not a summary of it.
+- When the request can be read two ways and the readings lead to different code, ask once before writing.
+- Don't write specs, plans, design docs or status files unless the user asks for one. Put the reasoning where the next reader will look: the commit body.
+
+## While writing
+
+- Make the smallest change that does what was asked. Don't refactor, rename or add options nobody requested.
+- Comments say what the code cannot: a constraint, a reason, a trap. Never the history of the change or the prompt.
+- One commit per request. In the body, say what was asked and why, in the user's terms.
+
+## Before saying it is done
+
+The user rarely says how to validate a change. Deciding that is part of the task: work out from the kind of request what could be wrong, and check each of those things without being asked. Passing tests are one check, not the list.
+
+- **Anything with a screen**: open it and look. Layout at narrow and wide sizes, overflow and long text, empty, loading and error states, keyboard focus, contrast, and that it matches the screens around it.
+- **Shared state, async work, queues, caches, jobs**: two requests at once, a retry, a timeout, a failure half way, work arriving out of order, and the same message twice.
+- **Data and persistence**: the migration runs on existing rows, it can be rolled back, nulls and duplicates, the size of the real table, and old clients that still send the previous shape.
+- **APIs and inputs**: missing, empty, too long and malformed input, who is allowed to call it, what an error returns, and every existing caller.
+- **Performance-sensitive paths**: the cost at the real size, not at the size of the fixture.
+- **Bug fixes**: reproduce the bug first, then show the same steps passing, and look for the same bug in sibling code.
+- **Anything else**: ask "how would this fail in the user's hands?" and check that.
+
+Then:
+
+- Prove each check with a fact: a test that ran, a type check, the program's real output, a screenshot you looked at.
+- Say which checks you ran, and which you could not run and why. Never report an unrun check as done.
+- Never weaken, skip or delete a test to make it pass. If a test is wrong, say why before changing it.
