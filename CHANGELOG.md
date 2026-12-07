@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `workflow.md`, always loaded: how to work on a task. Read the code first, no unrequested specs or plans, one commit per request with the reason in its body, and work out from the kind of request which validations it needs (UI, concurrency, data, inputs, performance) without waiting for the user to list them. The only file whose rules come from no linter.
+
 ## [0.3.0] - 2026-12-07
 
 ### Added

@@ -21,6 +21,8 @@ Every rule maps to a rule of a named analyzer or linter; none is personal opinio
 
 A new rule needs a source from this table, or a new row for its tool. Practices that no tool checks don't belong here.
 
+The one exception is `workflow.md`: a short, always-loaded file on how to work (read before editing, no unrequested specs, and working out which validations a request needs without being told). No tool can check those, so they are kept to one file and not mixed with the sourced rules.
+
 ## Install
 
 ```bash
@@ -65,6 +67,7 @@ my-project/
 │           ├── 00-how-to.md      always loaded
 │           ├── secrets.md        always loaded
 │           ├── repo.md           always loaded
+│           ├── workflow.md       always loaded
 │           ├── general.md        any code file
 │           ├── java.md           **/*.java
 │           ├── python.md         **/*.py
@@ -93,7 +96,7 @@ my-project/
 | `.github/workflows/*.yml`, `action.yml` | github-actions |
 | YAML under `k8s/`, `kubernetes/`, `manifests/`, `charts/`, `helm/`; `kustomization.yaml`, `Chart.yaml` | kubernetes |
 
-`secrets`, `repo` and `00-how-to` are always installed and always loaded (about 3 KB). Open Claude Code in the folder you installed into, so the rules cover every repo inside it.
+`secrets`, `repo`, `workflow` and `00-how-to` are always installed and always loaded (about 7 KB). Open Claude Code in the folder you installed into, so the rules cover every repo inside it.
 
 ## Global or per project
 
