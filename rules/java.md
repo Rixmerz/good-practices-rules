@@ -93,6 +93,7 @@ Write code that already complies with each one; the ones marked **critical** bre
 - Double-checked locking should not be used **(critical)**
 - Loops should not be infinite **(critical)**
 - Recursion should not be infinite **(critical)**
+- Custom resources should be closed **(critical)**
 - Do not mix field and getter persistence annotations **(critical)**
 - Methods "wait(...)", "notify()" and "notifyAll()" should not be called on Thread instances **(critical)**
 - Printf-style format strings should not lead to unexpected behavior at runtime **(critical)**

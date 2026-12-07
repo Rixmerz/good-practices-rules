@@ -6,8 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-07
+
 ### Added
 
+- Java: close custom resources on every path (critical), from the latest rule review.
 - `--compact`: install each file's top rules only, with a pointer to the full list in the package, for setups where a linter already runs on every edit.
 
 ## [0.2.4] - 2026-11-05
@@ -82,6 +85,7 @@ All notable changes to this project are documented here. The format follows
 - `install.sh --install-cmd`: puts a `good-practices` command on the PATH (macOS/Linux, Windows via Git Bash).
 - Safe updates: replaces its own files in place, backs up foreign ones, retires files a newer version drops.
 
+[0.3.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.3.0
 [0.2.1]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.2.0
 [0.1.1]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.1.1
