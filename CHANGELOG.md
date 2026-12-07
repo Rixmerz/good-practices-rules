@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-07
+
 ### Added
 
 - `workflow.md`, always loaded: how to work on a task. Read the code first, no unrequested specs or plans, one commit per request with the reason in its body, and work out from the kind of request which validations it needs (UI, concurrency, data, inputs, performance) without waiting for the user to list them. The only file whose rules come from no linter.
@@ -89,6 +91,7 @@ All notable changes to this project are documented here. The format follows
 - `install.sh --install-cmd`: puts a `good-practices` command on the PATH (macOS/Linux, Windows via Git Bash).
 - Safe updates: replaces its own files in place, backs up foreign ones, retires files a newer version drops.
 
+[0.4.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.3.0
 [0.2.1]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.2.0
