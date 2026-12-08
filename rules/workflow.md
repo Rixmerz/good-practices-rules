@@ -47,3 +47,8 @@ Then:
 - Escalate on evidence from a failed check, not by default: more effort when the work was shallow (a case missed, nothing verified), a stronger or different model when the approach was wrong, a new plan when the task contradicts itself or its check.
 - Give the worker the repository's requirements as requirements. Judge its result by facts (what git says changed, a check you ran), not by its summary.
 - For a risky change, one careful review by a strong model. A second blind reviewer rarely finds what the first did not.
+
+## Context and compacting
+
+- When the context tool advises compacting, compact at the next seam (after dispatching an agent, a commit, or a report). Never skip it by guessing how many turns remain: a pending question or a running agent is not a reason to wait, because the user may keep stacking requests.
+- Before compacting, keep what cannot be rebuilt: the user's standing rules in their words, open questions, running agents and their task, what is done and what is left.

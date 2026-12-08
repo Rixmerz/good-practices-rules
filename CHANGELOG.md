@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-08
+
+### Added
+
+- `workflow.md`: a "Context and compacting" section. When the context tool advises compacting, compact at the next seam (after dispatching an agent, a commit or a report) and never skip it by guessing how many turns remain; a pending question or a running agent is no reason to wait. Before compacting, keep the user's standing rules in their words, open questions, running agents and what is done and left. It comes from a session that skipped the advice at 68% of context because a question was pending, then grew to 295k tokens while the user kept stacking requests.
+
 ## [0.5.0] - 2026-12-08
 
 ### Added
@@ -101,6 +107,7 @@ All notable changes to this project are documented here. The format follows
 - `install.sh --install-cmd`: puts a `good-practices` command on the PATH (macOS/Linux, Windows via Git Bash).
 - Safe updates: replaces its own files in place, backs up foreign ones, retires files a newer version drops.
 
+[0.6.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.3.0
