@@ -23,6 +23,46 @@ A new rule needs a source from this table, or a new row for its tool. Practices 
 
 The one exception is `workflow.md`: a short, always-loaded file on how to work (read before editing, no unrequested specs, working out which validations a request needs without being told, turning an unstated reason for a failed check into a requirement, and how to delegate). No tool can check those, so they are kept to one file and not mixed with the sourced rules.
 
+## Skills and subagents: when they pay
+
+These rules prefer hook-delivered facts and short always-loaded rules; skills and subagents cover the rest. This is judgment from use, except where a measurement is named.
+
+**A skill is worth it when**
+
+- it carries what the model can't know: a tool with traps, a platform's CLI or API, a procedure specific to your project;
+- it ships a script the model can run (the script is the value);
+- the procedure is long and rarely needed, so on-demand loading is cheaper.
+
+**A skill is not worth it when**
+
+- it teaches a method or attitude the model already has (generic TDD, "think like a senior engineer") or a persona;
+- it must hold every time: the model decides whether to open a skill; use a hook or a rule;
+- it comes in a large collection installed whole: each skill adds its description to every session. If deleting one changes nothing, it was not needed; measure each source's context cost and what goes uncalled.
+
+**A subagent is worth it when**
+
+- the parts are independent and can run at once;
+- a broad read is needed and only its conclusion matters;
+- a review must not start from your reasoning (give it the code, not your conclusion);
+- a well-specified mechanical task fits a cheaper model.
+
+**A subagent is not worth it when**
+
+- the change is small, its parts depend on each other, or the request is ambiguous: a handoff loses context twice;
+- it fills a standing role (planner, second reviewer): in measured runs a second blind reviewer found nothing new at about 60% more cost;
+- it sends a stronger model in cold to make up for missing requirements: in measured runs it failed the same unstated-policy tasks as a cheap one, which passed 6/6 once the policy was a requirement.
+
+Use a generic worker with a precise brief (goal, files to read, out of scope, how the result is checked), one per independent part, on the cheapest model and effort that can do it.
+
+**Where to put something, in order**
+
+1. A checkable fact: a hook.
+2. An always-true requirement: an always-loaded rule.
+3. A long, occasional procedure: a skill.
+4. Work that needs its own context: a subagent.
+
+Short form the model loads: "When delegating" in `rules/workflow.md`.
+
 ## Install
 
 ```bash
