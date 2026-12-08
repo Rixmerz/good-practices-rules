@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-08
+
+### Added
+
+- `workflow.md`: when a check fails for a reason no file states, write it into the project's instructions as a requirement ("a change must ..."), and never record a lesson about unmerged code. A new "When delegating" section: when to delegate and how many workers (do it yourself when small, dependent or ambiguous; one worker per independent part, with a precise brief), then start with the cheapest model and effort, escalate on evidence from a failed check, hand over requirements and judge by facts, and use one careful review. These come from measured runs: a policy written as a note was ignored 0/6 times by a cheap model and met 6/6 times as a requirement; a second blind reviewer caught nothing the first did not, at about 60% more cost; a stronger model starting cold failed the same unstated-policy tasks. `README.md`: a section on when skills and subagents pay, and a subsection on the model and effort of the main session. `docs/main-session-benchmark.md`: the shortened result of a 90-run benchmark of six main-session configurations (model, effort, delegation, advisor) on small tasks: delegating cost more and took longer than working alone with no measurable quality gain, a higher orchestrator effort changed no outcome, and changing effort mid-session kept the prompt cache while changing the model re-wrote most of it.
+
+### Changed
+
+- `workflow.md`, "When delegating": the first bullet now makes doing the work yourself the default, because on small tasks delegation cost more (measured).
+
 ## [0.4.0] - 2026-12-07
 
 ### Added
@@ -91,6 +101,7 @@ All notable changes to this project are documented here. The format follows
 - `install.sh --install-cmd`: puts a `good-practices` command on the PATH (macOS/Linux, Windows via Git Bash).
 - Safe updates: replaces its own files in place, backs up foreign ones, retires files a newer version drops.
 
+[0.5.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.3.0
 [0.2.1]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.2.1

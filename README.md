@@ -21,7 +21,57 @@ Every rule maps to a rule of a named analyzer or linter; none is personal opinio
 
 A new rule needs a source from this table, or a new row for its tool. Practices that no tool checks don't belong here.
 
-The one exception is `workflow.md`: a short, always-loaded file on how to work (read before editing, no unrequested specs, and working out which validations a request needs without being told). No tool can check those, so they are kept to one file and not mixed with the sourced rules.
+The one exception is `workflow.md`: a short, always-loaded file on how to work (read before editing, no unrequested specs, working out which validations a request needs without being told, turning an unstated reason for a failed check into a requirement, and how to delegate). No tool can check those, so they are kept to one file and not mixed with the sourced rules.
+
+## Skills and subagents: when they pay
+
+These rules prefer hook-delivered facts and short always-loaded rules; skills and subagents cover the rest. This is judgment from use, except where a measurement is named.
+
+**A skill is worth it when**
+
+- it carries what the model can't know: a tool with traps, a platform's CLI or API, a procedure specific to your project;
+- it ships a script the model can run (the script is the value);
+- the procedure is long and rarely needed, so on-demand loading is cheaper.
+
+**A skill is not worth it when**
+
+- it teaches a method or attitude the model already has (generic TDD, "think like a senior engineer") or a persona;
+- it must hold every time: the model decides whether to open a skill; use a hook or a rule;
+- it comes in a large collection installed whole: each skill adds its description to every session. If deleting one changes nothing, it was not needed; measure each source's context cost and what goes uncalled.
+
+**A subagent is worth it when**
+
+- the parts are independent and can run at once;
+- a broad read is needed and only its conclusion matters;
+- a review must not start from your reasoning (give it the code, not your conclusion);
+- a well-specified mechanical task fits a cheaper model.
+
+**A subagent is not worth it when**
+
+- the change is small, its parts depend on each other, or the request is ambiguous: a handoff loses context twice;
+- it fills a standing role (planner, second reviewer): in measured runs a second blind reviewer found nothing new at about 60% more cost;
+- it sends a stronger model in cold to make up for missing requirements: in measured runs it failed the same unstated-policy tasks as a cheap one, which passed 6/6 once the policy was a requirement.
+- the task is small. A benchmark of 90 runs on tasks of 4-6 files ([details](docs/main-session-benchmark.md)) found that delegating to cheaper workers cost more and took longer than the same model working alone, with no measurable quality gain: mean USD 0.451 and 72 s median (stronger model, medium effort, delegating) against 0.426 and 56 s alone, about 24% of the cost going to the workers. Raising the orchestrator's effort from medium to high added 21% cost and 27% time (0.545 against 0.451) and changed no outcome.
+
+Use a generic worker with a precise brief (goal, files to read, out of scope, how the result is checked), one per independent part, on the cheapest model and effort that can do it.
+
+**Where to put something, in order**
+
+1. A checkable fact: a hook.
+2. An always-true requirement: an always-loaded rule.
+3. A long, occasional procedure: a skill.
+4. Work that needs its own context: a subagent.
+
+### Model and effort for the main session
+
+For small tasks, let one main agent work alone. In that benchmark both of these passed every hidden test (12/12):
+
+- the cheaper model at high effort when cost matters: mean USD 0.211 per run, the lowest;
+- the stronger model at low effort when speed matters: 38 s median, the fastest.
+
+Changing the effort in the middle of a session kept the prompt cache intact (100% of the context read from cache, 63-71 tokens written). Changing the model re-wrote 83-84% of it (about 70,000 tokens; the turn cost USD 0.57 instead of 0.01). So change effort freely, not the model. Large or parallel work was not measured.
+
+Short form the model loads: "When delegating" in `rules/workflow.md`.
 
 ## Install
 
@@ -96,7 +146,7 @@ my-project/
 | `.github/workflows/*.yml`, `action.yml` | github-actions |
 | YAML under `k8s/`, `kubernetes/`, `manifests/`, `charts/`, `helm/`; `kustomization.yaml`, `Chart.yaml` | kubernetes |
 
-`secrets`, `repo`, `workflow` and `00-how-to` are always installed and always loaded (about 7 KB). Open Claude Code in the folder you installed into, so the rules cover every repo inside it.
+`secrets`, `repo`, `workflow` and `00-how-to` are always installed and always loaded (about 8 KB). Open Claude Code in the folder you installed into, so the rules cover every repo inside it.
 
 ## Global or per project
 
