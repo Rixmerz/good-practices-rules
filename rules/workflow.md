@@ -40,7 +40,7 @@ Then:
 
 ## When delegating
 
-- Do the work yourself when it is small, when its parts depend on each other, or when the request is still ambiguous: a handoff loses context twice, going out and coming back.
+- Do the work yourself by default: on a small task, delegating cost more and took longer with no better result (measured). Also when its parts depend on each other, or when the request is still ambiguous: a handoff loses context twice, going out and coming back.
 - Delegate when the parts are independent and can run at the same time, when a broad read is needed and only its conclusion matters, when a review must not start from your own reasoning, or when a well-specified mechanical task fits a cheaper model.
 - One worker per independent part, never more; add no workers for roles the task did not ask for (a planner, a tester, a second reviewer). A generic worker with a precise brief (goal, files to read, what is out of scope, how the result will be checked) beats a predefined role.
 - Start with the cheapest model and effort that can do the task. A stronger model starting cold is no better at what the repository does not say.
