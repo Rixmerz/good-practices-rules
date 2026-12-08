@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `workflow.md`: when a check fails for a reason no file states, write it into the project's instructions as a requirement ("a change must ..."), and never record a lesson about unmerged code. A new "When delegating" section: start with the cheapest model and effort, escalate on evidence from a failed check, hand over requirements and judge by facts, and use one careful review. These come from measured runs: a policy written as a note was ignored 0/6 times by a cheap model and met 6/6 times as a requirement; a second blind reviewer caught nothing the first did not, at about 60% more cost; a stronger model starting cold failed the same unstated-policy tasks.
+
 ## [0.4.0] - 2026-12-07
 
 ### Added
