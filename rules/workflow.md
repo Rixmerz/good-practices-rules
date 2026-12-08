@@ -40,6 +40,9 @@ Then:
 
 ## When delegating
 
+- Do the work yourself when it is small, when its parts depend on each other, or when the request is still ambiguous: a handoff loses context twice, going out and coming back.
+- Delegate when the parts are independent and can run at the same time, when a broad read is needed and only its conclusion matters, when a review must not start from your own reasoning, or when a well-specified mechanical task fits a cheaper model.
+- One worker per independent part, never more; add no workers for roles the task did not ask for (a planner, a tester, a second reviewer). A generic worker with a precise brief (goal, files to read, what is out of scope, how the result will be checked) beats a predefined role.
 - Start with the cheapest model and effort that can do the task. A stronger model starting cold is no better at what the repository does not say.
 - Escalate on evidence from a failed check, not by default: more effort when the work was shallow (a case missed, nothing verified), a stronger or different model when the approach was wrong, a new plan when the task contradicts itself or its check.
 - Give the worker the repository's requirements as requirements. Judge its result by facts (what git says changed, a check you ran), not by its summary.
