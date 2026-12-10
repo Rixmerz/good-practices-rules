@@ -151,6 +151,10 @@ update_pkg() {
   [[ -z "$(git -C "$PKG" status --porcelain)" ]] || die "$PKG has local changes; commit or stash them first"
   local before
   before="$(pkg_version)"
+  if [[ $DRY -eq 1 ]]; then
+    echo "==> package : $before; --dry-run: not pulling, only showing the install"
+    exec bash "$PKG/install.sh" ${PASS[@]+"${PASS[@]}"}
+  fi
   git -C "$PKG" pull --ff-only --quiet || die "git pull failed in $PKG"
   echo "==> package : $before -> $(pkg_version)"
   exec bash "$PKG/install.sh" ${PASS[@]+"${PASS[@]}"}
