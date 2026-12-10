@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-10
+
+### Added
+
+- `--all-projects`: reinstall every project the package installed into, with the options each used
+  (`--all`, `--user-scope`). Combine with `--update` to pull and refresh everything at once. Each
+  install records itself in `~/.claude/good-practices-projects`.
+
 ## [0.10.1] - 2026-12-10
 
 ### Fixed
