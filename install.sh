@@ -1,23 +1,21 @@
 #!/usr/bin/env bash
 # Install good-practice rules for Claude Code into <path>/.claude for every technology found under <path>.
 #
-# Usage: install.sh [--dry-run] [--all] [--full] [path]         (path defaults to the current directory)
-#        install.sh --user-scope [--dry-run] [--full]           install every rule into ~/.claude, for all projects
+# Usage: install.sh [--dry-run] [--all] [path]         (path defaults to the current directory)
+#        install.sh --user-scope [--dry-run]           install every rule into ~/.claude, for all projects
 #        install.sh --install-cmd                   put the `good-practices` command on the PATH
 #
 #   macOS/Linux: bash. Windows: Git Bash (ships with Git for Windows, which Claude Code also uses).
 #
 #   Walks <path> recursively (skipping node_modules, .git, dist, build, target, venv...) and collects
 #   the file extensions. If <path> holds several repos, it installs the rules for all of them.
-#   Writes <path>/.claude/rules/good-practices/*.md; each rule loads by itself when Claude touches a
-#   file in its language. Never deletes anything: adds what is missing, updates its own files, backs up
-#   foreign ones first, and moves its own files that a newer version no longer ships into the backup.
+#   Writes <path>/.claude/rules/good-practices/*.md with each file's top rules and a pointer to its
+#   full list in this package (docs/compact-benchmark.md: same quality, 17% less cost). Each rule
+#   loads by itself when Claude touches a file in its language. Never deletes anything: adds what is
+#   missing, updates its own files, backs up foreign ones first, and moves its own files that a
+#   newer version no longer ships into the backup.
 #
 #   --dry-run      show what it would do without writing
-#   --full         also install each file's "More rules to follow" list. By default only the top rules
-#                  are installed, with a pointer to the full file in this package: in a 162-run benchmark
-#                  the compact files passed the same hidden tests as the full ones at about 17% less cost.
-#   --compact      the default; kept so older commands still work
 #   --all          install every rule regardless of the extensions found
 #   --user-scope   install every rule into ~/.claude/rules/good-practices; each rule still loads only
 #                  when Claude touches its language (don't combine with a per-project install)
@@ -33,7 +31,6 @@ readonly PRUNE_DIRS=".git node_modules bower_components .venv venv env __pycache
 .idea .vscode .terraform .claude"
 
 DRY=0
-COMPACT=1
 ALL=0
 USER_SCOPE=0
 TARGET="."
@@ -238,8 +235,7 @@ main() {
     case "$1" in
       --dry-run) DRY=1 ;;
       --all) ALL=1 ;;
-      --compact) COMPACT=1 ;;
-      --full) COMPACT=0 ;;
+      --compact) ;; # the only mode since 0.8.0; accepted so older commands still work
       --user-scope) USER_SCOPE=1 ;;
       --install-cmd) install_cmd; exit 0 ;;
       -h|--help) usage ;;
@@ -286,20 +282,13 @@ main() {
   fi
   [[ $DRY -eq 0 ]] || echo "==> DRY RUN: nothing is written"
 
-  if [[ $COMPACT -eq 1 ]]; then
-    COMPACT_DIR="$(mktemp -d)"
-    trap 'rm -rf "$COMPACT_DIR"' EXIT
-    echo "==> compact: top rules only; full lists stay in $PKG/rules"
-  fi
+  COMPACT_DIR="$(mktemp -d)"
+  trap 'rm -rf "$COMPACT_DIR"' EXIT
   local rule
   for rule in $wanted; do
     [[ -f "$PKG/rules/$rule.md" ]] || die "missing $PKG/rules/$rule.md"
-    if [[ $COMPACT -eq 1 ]]; then
-      compact_rule "$PKG/rules/$rule.md" >"$COMPACT_DIR/$rule.md"
-      put "$COMPACT_DIR/$rule.md" "$TARGET/$DEST_REL/$rule.md"
-    else
-      put "$PKG/rules/$rule.md" "$TARGET/$DEST_REL/$rule.md"
-    fi
+    compact_rule "$PKG/rules/$rule.md" >"$COMPACT_DIR/$rule.md"
+    put "$COMPACT_DIR/$rule.md" "$TARGET/$DEST_REL/$rule.md"
   done
   retire_obsolete "$TARGET/$DEST_REL"
 
