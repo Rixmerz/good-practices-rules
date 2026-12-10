@@ -89,17 +89,16 @@ good-practices /path/to/project # only the languages found there
 good-practices --dry-run /path  # show what it would do
 good-practices --all /path      # every rule, regardless of extensions
 good-practices --user-scope     # every rule in ~/.claude, for every project
-good-practices --full /path     # also each file's "More rules to follow" list
 ```
 
-By default each file is installed compact: its top rules, and a line pointing
-to the full list in this package instead of the "More rules to follow" list.
+Each file is installed with its top rules and a line pointing to its full
+"More rules to follow" list in this package, which Claude opens only when needed.
 In a 162-run benchmark ([details](docs/compact-benchmark.md)) the compact files
 passed the same hidden tests as the full ones (244/246) at 17% less cost
 (USD 0.352 against 0.424 per run), and compact rules together with the
 [ponytail](https://github.com/DietrichGebert/ponytail) plugin passed the most
-(245/246) at USD 0.304. `--full` installs the long lists too; `--compact` is
-still accepted and does nothing new.
+(245/246) at USD 0.304. So there is one install, not two; the old `--compact`
+flag is still accepted and changes nothing.
 
 | System | Requirement | Where the command goes |
 | --- | --- | --- |

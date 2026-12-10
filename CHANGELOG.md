@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-10
+
+### Removed
+
+- `--full` and the full install. The compact install is now the only one: each file's top rules plus a pointer to its full list in the package. The benchmark in `docs/compact-benchmark.md` found no advantage in copying the long lists into every project, only 17% more cost, so keeping two modes had no practical reason. The full lists stay in `rules/` as the single source the installed files are generated from and point to. `--compact` is still accepted and changes nothing.
+
 ## [0.7.0] - 2026-12-10
 
 ### Changed
