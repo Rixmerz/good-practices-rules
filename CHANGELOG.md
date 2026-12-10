@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-10
+
+### Fixed
+
+- `--check-update` run from the package folder stopped with "the target is this package itself". It now shows the package and the latest release, and says to pass a project path or `--user-scope`.
+
 ## [0.10.0] - 2026-12-10
 
 ### Added

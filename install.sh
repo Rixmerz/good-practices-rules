@@ -129,6 +129,10 @@ check_update() {
   else
     echo "==> latest  : $latest, up to date"
   fi
+  if [[ "$TARGET" == "$PKG" ]]; then
+    echo "==> project : this is the package folder; pass a project path, or --user-scope for ~/.claude"
+    return 0
+  fi
   dest="$TARGET/$DEST_REL"
   if [[ -f "$dest/$VERSION_FILE" ]]; then
     installed="$(tr -d '[:space:]' <"$dest/$VERSION_FILE")"
@@ -328,11 +332,11 @@ main() {
   [[ -d "$TARGET" ]] || die "directory not found: $TARGET"
   [[ -d "$PKG/rules" ]] || die "missing $PKG/rules"
   TARGET="$(cd "$TARGET" && pwd)"
-  [[ "$TARGET" != "$PKG" ]] || die "the target is this package itself"
   if [[ $CHECK -eq 1 ]]; then
     check_update
     exit 0
   fi
+  [[ "$TARGET" != "$PKG" ]] || die "the target is this package itself"
   BACKUP_DIR="$TARGET/.claude/good-practices-backup/$(date +%Y%m%d-%H%M%S)"
 
   local wanted="00-how-to secrets repo workflow"
