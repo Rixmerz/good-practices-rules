@@ -6,6 +6,7 @@
 #        install.sh --install-cmd                   put the `good-practices` command on the PATH
 #        install.sh --check-update [path]           compare this package, the latest release and <path>'s rules
 #        install.sh --update [install options]      pull the latest release, then install as usual
+#        install.sh --update --all-projects         pull the latest release, then refresh every install
 #
 #   macOS/Linux: bash. Windows: Git Bash (ships with Git for Windows, which Claude Code also uses).
 #
@@ -27,6 +28,9 @@
 #                  rules installed in <path> (or ~/.claude with --user-scope). Writes nothing.
 #   --update       fast-forward this clone to the latest release (git pull), then run the install with
 #                  the other options: `good-practices --update .` updates the package and this project.
+#   --all-projects reinstall every project (and ~/.claude) this package installed into, with the
+#                  options each was installed with. Each install records itself in
+#                  ~/.claude/good-practices-projects; folders that are gone or have no rules are skipped.
 #   --version      print this package's version
 set -euo pipefail
 
@@ -35,6 +39,7 @@ readonly PKG
 readonly MARK="Installed by good-practices-rules"
 readonly DEST_REL=".claude/rules/good-practices"
 readonly VERSION_FILE=".version"
+readonly REGISTRY="$HOME/.claude/good-practices-projects"
 readonly REPO_URL="https://github.com/Rixmerz/good-practices-rules.git"
 readonly PRUNE_DIRS=".git node_modules bower_components .venv venv env __pycache__ .pytest_cache .mypy_cache
 .tox site-packages dist build out target bin obj .gradle .angular .next .nuxt .svelte-kit coverage vendor
@@ -52,6 +57,7 @@ OBSOLETE=0
 BACKUP_DIR=""
 CHECK=0
 UPDATE=0
+ALL_PROJECTS=0
 PASS=()
 
 die() {
@@ -148,6 +154,51 @@ check_update() {
     echo "==> project : no rules installed in $dest"
   fi
   return 0
+}
+
+# Record a finished install in the registry, one "path<TAB>options" line per target, for --all-projects.
+register_target() {
+  local opts=""
+  if [[ $USER_SCOPE -eq 1 ]]; then
+    opts="--user-scope"
+  elif [[ $ALL -eq 1 ]]; then
+    opts="--all"
+  fi
+  mkdir -p "$(dirname "$REGISTRY")"
+  local tmp="$REGISTRY.tmp.$$"
+  { grep -v -F "$TARGET"$'\t' "$REGISTRY" 2>/dev/null || true; printf '%s\t%s\n' "$TARGET" "$opts"; } >"$tmp"
+  mv "$tmp" "$REGISTRY"
+}
+
+# Reinstall every registered target with the options it was installed with.
+refresh_all() {
+  [[ -s "$REGISTRY" ]] || { echo "==> no installs recorded in $REGISTRY yet; install a project first"; return 0; }
+  local path opts done_n=0 skipped=0 failed=0
+  local args
+  while IFS=$'\t' read -r path opts; do
+    [[ -n "$path" ]] || continue
+    if ! grep -qs "$MARK" "$path/$DEST_REL/00-how-to.md"; then
+      echo "==> skip   : $path (no rules installed there any more)"
+      skipped=$((skipped + 1))
+      continue
+    fi
+    args=()
+    [[ $DRY -eq 0 ]] || args+=(--dry-run)
+    if [[ "$opts" == "--user-scope" ]]; then
+      args+=(--user-scope)
+    else
+      [[ -z "$opts" ]] || args+=("$opts")
+      args+=("$path")
+    fi
+    echo "==> project: $path"
+    if bash "$PKG/install.sh" "${args[@]}" | sed 's/^/    /'; then
+      done_n=$((done_n + 1))
+    else
+      failed=$((failed + 1))
+    fi
+  done <"$REGISTRY"
+  echo "==> all projects: $done_n refreshed, $skipped skipped, $failed failed"
+  [[ $failed -eq 0 ]]
 }
 
 # Fast-forward this clone, then run the new install.sh with the remaining options.
@@ -318,6 +369,7 @@ main() {
       --install-cmd) install_cmd; exit 0 ;;
       --check-update) CHECK=1 ;;
       --update) UPDATE=1 ;;
+      --all-projects) ALL_PROJECTS=1; PASS+=("$1") ;;
       --version) pkg_version; exit 0 ;;
       -h|--help) usage ;;
       -*) die "unknown option: $1 (see --help)" ;;
@@ -326,6 +378,11 @@ main() {
     shift
   done
   [[ $UPDATE -eq 0 ]] || update_pkg
+  if [[ $ALL_PROJECTS -eq 1 ]]; then
+    [[ $TARGET_SET -eq 0 && $USER_SCOPE -eq 0 && $ALL -eq 0 ]] || die "--all-projects takes no path, --all or --user-scope: it reuses each install's own"
+    refresh_all
+    exit $?
+  fi
   if [[ $USER_SCOPE -eq 1 ]]; then
     [[ $TARGET_SET -eq 0 ]] || die "--user-scope installs into ~/.claude; it takes no path"
     TARGET="$HOME"
@@ -381,7 +438,10 @@ main() {
     put "$COMPACT_DIR/$rule.md" "$TARGET/$DEST_REL/$rule.md"
   done
   retire_obsolete "$TARGET/$DEST_REL"
-  [[ $DRY -eq 1 ]] || pkg_version >"$TARGET/$DEST_REL/$VERSION_FILE"
+  if [[ $DRY -eq 0 ]]; then
+    pkg_version >"$TARGET/$DEST_REL/$VERSION_FILE"
+    register_target
+  fi
 
   local other
   other="$(grep -L "$MARK" "$TARGET/$DEST_REL"/*.md 2>/dev/null || true)"

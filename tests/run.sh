@@ -6,6 +6,9 @@ PKG="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INSTALL="$PKG/install.sh"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
+# A fake HOME: installs record themselves in ~/.claude, which must not be the real one.
+export HOME="$WORK/home"
+mkdir -p "$HOME"
 PASSED=0
 FAILED=0
 
@@ -84,6 +87,29 @@ check "--update pulls the new release" "$out" "package : $ver -> 9.9.9"
 check "--update then installs" "$(cat "$p/.claude/rules/good-practices/.version")" "^9.9.9\$"
 echo "x" >>"$WORK/c-old/README.md"
 if bash "$WORK/c-old/install.sh" --update "$p" >/dev/null 2>&1; then ko "--update refuses a dirty clone" "exit 0"; else ok "--update refuses a dirty clone"; fi
+
+# --all-projects: refreshes each recorded install with its own options.
+REG="$HOME/.claude/good-practices-projects"
+rm -f "$REG"
+check "--all-projects with nothing recorded" "$(bash "$INSTALL" --all-projects)" "no installs recorded"
+a="$(project allp-a a.py)"
+b="$(project allp-b b.go)"
+bash "$INSTALL" "$a" >/dev/null
+bash "$INSTALL" --all "$b" >/dev/null
+bash "$INSTALL" "$a" >/dev/null
+check "an install is recorded once" "$(grep -c -F "$a" "$REG")" "^1\$"
+check "the options are recorded" "$(grep -F "$b" "$REG")" "--all\$"
+rm "$a/.claude/rules/good-practices/python.md"
+echo "1.0.0" >"$b/.claude/rules/good-practices/.version"
+out="$(bash "$INSTALL" --all-projects --dry-run)"
+check "--all-projects --dry-run writes nothing" "$(cat "$b/.claude/rules/good-practices/.version")" "^1.0.0\$"
+out="$(bash "$INSTALL" --all-projects)"
+check "--all-projects refreshes each project" "$out" "2 refreshed, 0 skipped, 0 failed"
+check "--all-projects restores a missing rule" "$(rules "$a")" "python.md"
+check "--all-projects keeps --all" "$(rules "$b")" "typescript.md"
+rm -r "$b"
+check "--all-projects skips a deleted project" "$(bash "$INSTALL" --all-projects)" "1 refreshed, 1 skipped"
+if bash "$INSTALL" --all-projects "$a" >/dev/null 2>&1; then ko "--all-projects rejects a path" "exit 0"; else ok "--all-projects rejects a path"; fi
 
 echo "passed: $PASSED, failed: $FAILED"
 [[ $FAILED -eq 0 ]]
