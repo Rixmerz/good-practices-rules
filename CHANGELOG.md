@@ -12,6 +12,10 @@ All notable changes to this project are documented here. The format follows
 
 - `--check-update` run from the package folder stopped with "the target is this package itself". It now shows the package and the latest release, and says to pass a project path or `--user-scope`.
 
+### Added
+
+- CI (`.github/workflows/ci.yml`): shellcheck, and `tests/run.sh` on Linux, macOS and Windows (Git Bash) for every pull request. The tests cover install, dry run, multi-repo detection, backups, retired rules, `--check-update` and `--update` against a local remote.
+
 ## [0.10.0] - 2026-12-10
 
 ### Added
