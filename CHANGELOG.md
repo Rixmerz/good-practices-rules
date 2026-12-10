@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-10
+
+### Added
+
+- `--check-update [path]`: shows this package's version, the latest release on GitHub and the version of the rules installed in the project (or `~/.claude` with `--user-scope`). Writes nothing.
+- `--update`: fast-forwards the clone to the latest release and runs the install with the other options, so `good-practices --update .` updates the package and the project in one step.
+- `--version`, a `VERSION` file, and `.claude/rules/good-practices/.version` written by every install.
+- A release workflow: every `vX.Y.Z` tag publishes its GitHub release with the `CHANGELOG.md` section as notes and the package as a `.tar.gz`. It fails if `VERSION` and the tag disagree.
+
 ## [0.9.0] - 2026-12-10
 
 ### Added
