@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-10
+
+### Added
+
+- `workflow.md`: read the project's convention files (`CONVENTIONS.md`, `CONTRIBUTING.md`, `AGENTS.md`) and test each convention a change touches at its edge.
+- `workflow.md`: for money, round the amount the rule is about (the discount, the tax), then add or subtract it; test an exact half against the project's rounding mode. In a coupon task with half-up rounding, the exact-half failure went from 4 of 12 runs to 0 of 12 (Sonnet and Haiku, 6 runs each); the other 8 benchmark tasks still pass.
+
 ## [0.8.1] - 2026-12-10
 
 ### Added
