@@ -43,6 +43,24 @@ Hidden tests were copied in only after the run ended. Cost is the CLI's client-s
 - **Together they did best.** Compact rules with ponytail had the most hidden tests passed and cost less than either form of the rules alone.
 - **The front end held in every configuration.** All six passed all 45 hidden tests on each of the three screens, including without a guide and without an example screen to imitate.
 
+## Sonnet and Haiku
+
+The Opus tasks never touched a rule that exists only in the long lists, so two tasks were added whose traps are covered only there: `py-traps` (14 hidden tests: a shared list from `dict.fromkeys`, division by zero, naive against aware datetimes, `isclose` against zero without `abs_tol`, a missing or differently cased header) and `ts-traps` (10 hidden tests: `map(parseInt)`, 64-bit ids losing precision, a reused `/g` regex, NaN comparisons). A correct solution passes all of them; a naive one fails 7 in each.
+
+Full and compact, each with and without ponytail, then ran the seven Opus tasks that still apply plus the two trap tasks, twice each, on Sonnet and Haiku: 144 runs.
+
+| Model | full | compact | full + pt | compact + pt |
+| --- | --- | --- | --- | --- |
+| Sonnet, hidden tests | 150/152 | 149/152 | **152/152** | 150/152 |
+| Sonnet, trap tasks | 48/48 | 48/48 | 48/48 | 48/48 |
+| Sonnet, cost per run (USD) | 0.168 | 0.137 | 0.145 | 0.128 |
+| Haiku, hidden tests | 151/152 | **152/152** | **152/152** | 141/143 |
+| Haiku, trap tasks | 48/48 | 48/48 | 48/48 | 38/39 |
+
+- **Compact holds on smaller models too.** Every configuration avoided every trap that only the long lists name, so the pointer is enough. Sonnet's misses are one or two tests in the coupon task, split between full and compact, as on Opus. Compact cost 18% less on Sonnet.
+- **One Haiku run failed to build.** Compact with ponytail on `ts-traps` produced code whose tests could not run (counted as 0 of 1), and the same configuration missed one front-end test. ponytail showed no gain on these models.
+- Haiku's cost estimate from the CLI looked unreliable and is left out.
+
 ## Limits
 
 Three runs per task show large differences, not small ones. The tasks are small (one to a few files) and the design system has four components; a large project was not measured. hook-n-hooks and other plugins were not enabled.
