@@ -6,6 +6,7 @@ Unlike the other files, these rules come from no linter: no tool can check them,
 ## Before writing
 
 - Read the code you are about to change, and its callers and tests. The code is the source of truth, not a summary of it.
+- Read the project's convention files (`CONVENTIONS.md`, `CONTRIBUTING.md`, `AGENTS.md`) and follow them. Each convention your change touches gets a test at its edge.
 - When the request can be read two ways and the readings lead to different code, ask once before writing.
 - Don't write specs, plans, design docs or status files unless the user asks for one. Put the reasoning where the next reader will look: the commit body.
 
@@ -23,6 +24,7 @@ The user rarely says how to validate a change. Deciding that is part of the task
 - **Shared state, async work, queues, caches, jobs**: two requests at once, a retry, a timeout, a failure half way, work arriving out of order, and the same message twice.
 - **Data and persistence**: the migration runs on existing rows, it can be rolled back, nulls and duplicates, the size of the real table, and old clients that still send the previous shape.
 - **APIs and inputs**: missing, empty, too long and malformed input, who is allowed to call it, what an error returns, and every existing caller.
+- **Money**: round the amount the rule is about (the discount, the tax, the fee), then add or subtract it; never round the total in its place. Test an exact half against the project's rounding mode: Python's `round()` rounds half to even.
 - **Performance-sensitive paths**: the cost at the real size, not at the size of the fixture.
 - **Bug fixes**: reproduce the bug first, then show the same steps passing, and look for the same bug in sibling code.
 - **Anything else**: ask "how would this fail in the user's hands?" and check that.
