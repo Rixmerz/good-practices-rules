@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-10
+
+### Added
+
+- Sonnet and Haiku results in `docs/compact-benchmark.md`, with two tasks whose traps only the full lists cover. Compact matched full on both models and avoided every trap, so the single compact install stays.
+
 ## [0.8.0] - 2026-12-10
 
 ### Removed
