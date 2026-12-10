@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Install good-practice rules for Claude Code into <path>/.claude for every technology found under <path>.
 #
-# Usage: install.sh [--dry-run] [--all] [--compact] [path]      (path defaults to the current directory)
-#        install.sh --user-scope [--dry-run] [--compact]        install every rule into ~/.claude, for all projects
+# Usage: install.sh [--dry-run] [--all] [--full] [path]         (path defaults to the current directory)
+#        install.sh --user-scope [--dry-run] [--full]           install every rule into ~/.claude, for all projects
 #        install.sh --install-cmd                   put the `good-practices` command on the PATH
 #
 #   macOS/Linux: bash. Windows: Git Bash (ships with Git for Windows, which Claude Code also uses).
@@ -14,9 +14,10 @@
 #   foreign ones first, and moves its own files that a newer version no longer ships into the backup.
 #
 #   --dry-run      show what it would do without writing
-#   --compact      install each file's top rules only; the "More rules to follow" list is replaced by
-#                  a pointer to the full file in this package. Use it where a linter already runs on
-#                  every edit: the list costs context each time a file of that language is touched.
+#   --full         also install each file's "More rules to follow" list. By default only the top rules
+#                  are installed, with a pointer to the full file in this package: in a 162-run benchmark
+#                  the compact files passed the same hidden tests as the full ones at about 17% less cost.
+#   --compact      the default; kept so older commands still work
 #   --all          install every rule regardless of the extensions found
 #   --user-scope   install every rule into ~/.claude/rules/good-practices; each rule still loads only
 #                  when Claude touches its language (don't combine with a per-project install)
@@ -32,7 +33,7 @@ readonly PRUNE_DIRS=".git node_modules bower_components .venv venv env __pycache
 .idea .vscode .terraform .claude"
 
 DRY=0
-COMPACT=0
+COMPACT=1
 ALL=0
 USER_SCOPE=0
 TARGET="."
@@ -238,6 +239,7 @@ main() {
       --dry-run) DRY=1 ;;
       --all) ALL=1 ;;
       --compact) COMPACT=1 ;;
+      --full) COMPACT=0 ;;
       --user-scope) USER_SCOPE=1 ;;
       --install-cmd) install_cmd; exit 0 ;;
       -h|--help) usage ;;
