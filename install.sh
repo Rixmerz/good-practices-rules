@@ -30,7 +30,8 @@
 #   --version      print this package's version
 set -euo pipefail
 
-readonly PKG="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PKG="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly PKG
 readonly MARK="Installed by good-practices-rules"
 readonly DEST_REL=".claude/rules/good-practices"
 readonly VERSION_FILE=".version"
@@ -201,6 +202,7 @@ scan_frameworks() {
     if grep -Eq '"(jsr:|npm:)?@?hono(@[^"]*)?"|jsr:@hono/hono|npm:hono' "$manifest"; then
       echo "@hono"
     fi
+    # shellcheck disable=SC2016 # a literal "$fresh/": the import-map prefix of Fresh 1.x
     if grep -Eq '\$fresh/|@fresh/core' "$manifest"; then
       echo "@fresh"
     fi
@@ -344,7 +346,11 @@ main() {
   local token
   local mapped
   if [[ $ALL -eq 1 ]]; then
-    wanted="$wanted $(cd "$PKG/rules" && ls ./*.md | sed 's|^\./||; s/\.md$//' | tr '\n' ' ')"
+    local f
+    for f in "$PKG"/rules/*.md; do
+      f="${f##*/}"
+      wanted="$wanted ${f%.md}"
+    done
   else
     while IFS= read -r token; do
       mapped="$(rules_for "$token")"
@@ -381,7 +387,10 @@ main() {
   other="$(grep -L "$MARK" "$TARGET/$DEST_REL"/*.md 2>/dev/null || true)"
   if [[ -n "$other" ]]; then
     echo "==> warning: these files in $DEST_REL/ are not from this package and may repeat rules:"
-    echo "$other" | sed "s|^$TARGET/|    |"
+    local line
+    while IFS= read -r line; do
+      echo "    ${line#"$TARGET"/}"
+    done <<<"$other"
   fi
   if [[ $USER_SCOPE -eq 0 ]] && grep -qs "$MARK" "$HOME/$DEST_REL/00-how-to.md"; then
     echo "==> warning: the rules are also installed globally (~/$DEST_REL); with both, Claude loads each rule twice."

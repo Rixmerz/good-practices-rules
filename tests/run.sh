@@ -10,11 +10,22 @@ PASSED=0
 FAILED=0
 
 ok() { PASSED=$((PASSED + 1)); echo "ok   $1"; }
-ko() { FAILED=$((FAILED + 1)); echo "FAIL $1"; echo "$2" | sed 's/^/     /'; }
+ko() {
+  FAILED=$((FAILED + 1))
+  echo "FAIL $1"
+  local line
+  while IFS= read -r line; do echo "     $line"; done <<<"$2"
+}
 # check NAME OUTPUT PATTERN: OUTPUT must match the extended regex PATTERN.
 check() { if grep -Eq -- "$3" <<<"$2"; then ok "$1"; else ko "$1" "$2"; fi; }
 project() { local d="$WORK/$1"; mkdir -p "$d"; shift; local f; for f in "$@"; do mkdir -p "$d/$(dirname "$f")"; touch "$d/$f"; done; echo "$d"; }
-rules() { ls "$1/.claude/rules/good-practices" 2>/dev/null | tr '\n' ' '; }
+rules() {
+  local f
+  for f in "$1"/.claude/rules/good-practices/*; do
+    [[ -e "$f" ]] && printf '%s ' "${f##*/}"
+  done
+  return 0
+}
 
 ver="$(tr -d '[:space:]' <"$PKG/VERSION")"
 check "--version prints VERSION" "$(bash "$INSTALL" --version)" "^$ver\$"
