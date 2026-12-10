@@ -4,6 +4,8 @@
 # Usage: install.sh [--dry-run] [--all] [path]         (path defaults to the current directory)
 #        install.sh --user-scope [--dry-run]           install every rule into ~/.claude, for all projects
 #        install.sh --install-cmd                   put the `good-practices` command on the PATH
+#        install.sh --check-update [path]           compare this package, the latest release and <path>'s rules
+#        install.sh --update [install options]      pull the latest release, then install as usual
 #
 #   macOS/Linux: bash. Windows: Git Bash (ships with Git for Windows, which Claude Code also uses).
 #
@@ -21,11 +23,18 @@
 #                  when Claude touches its language (don't combine with a per-project install)
 #   --install-cmd  create `good-practices` (plus `good-practices.cmd` on Windows) in ~/.local/bin
 #                  (~/bin on Windows), or in $GOOD_PRACTICES_BIN. Run it again if you move this folder.
+#   --check-update show this package's version, the latest release on GitHub, and the version of the
+#                  rules installed in <path> (or ~/.claude with --user-scope). Writes nothing.
+#   --update       fast-forward this clone to the latest release (git pull), then run the install with
+#                  the other options: `good-practices --update .` updates the package and this project.
+#   --version      print this package's version
 set -euo pipefail
 
 readonly PKG="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly MARK="Installed by good-practices-rules"
 readonly DEST_REL=".claude/rules/good-practices"
+readonly VERSION_FILE=".version"
+readonly REPO_URL="https://github.com/Rixmerz/good-practices-rules.git"
 readonly PRUNE_DIRS=".git node_modules bower_components .venv venv env __pycache__ .pytest_cache .mypy_cache
 .tox site-packages dist build out target bin obj .gradle .angular .next .nuxt .svelte-kit coverage vendor
 .idea .vscode .terraform .claude"
@@ -40,6 +49,9 @@ UPD=0
 SAME=0
 OBSOLETE=0
 BACKUP_DIR=""
+CHECK=0
+UPDATE=0
+PASS=()
 
 die() {
   local msg="$1"
@@ -86,6 +98,66 @@ install_cmd() {
   fi
   echo "    Usage: good-practices [--dry-run] [--all] [path] | good-practices --user-scope"
   return 0
+}
+
+pkg_version() {
+  tr -d '[:space:]' <"$PKG/VERSION" 2>/dev/null || echo "unknown"
+}
+
+# True when version $2 is newer than $1.
+is_newer() {
+  [[ "$1" != "$2" && "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" == "$2" ]]
+}
+
+# The highest vX.Y.Z tag on GitHub, without the v; empty when it cannot be reached.
+latest_release() {
+  git ls-remote --tags --refs "$REPO_URL" 'v*' 2>/dev/null |
+    sed -n 's|.*refs/tags/v\([0-9][0-9.]*\)$|\1|p' | sort -V | tail -n 1
+}
+
+check_update() {
+  local ver latest dest installed how
+  ver="$(pkg_version)"
+  how="$TARGET"
+  [[ $USER_SCOPE -eq 0 ]] || how="--user-scope"
+  echo "==> package : $ver ($PKG)"
+  latest="$(latest_release)"
+  if [[ -z "$latest" ]]; then
+    echo "==> latest  : unknown (could not reach $REPO_URL)"
+  elif is_newer "$ver" "$latest"; then
+    echo "==> latest  : $latest, newer. Update with: good-practices --update $how"
+  else
+    echo "==> latest  : $latest, up to date"
+  fi
+  dest="$TARGET/$DEST_REL"
+  if [[ -f "$dest/$VERSION_FILE" ]]; then
+    installed="$(tr -d '[:space:]' <"$dest/$VERSION_FILE")"
+    if is_newer "$installed" "$ver"; then
+      echo "==> project : $installed, older than the package. Refresh with: good-practices $how"
+    else
+      echo "==> project : $installed, same as the package ($dest)"
+    fi
+  elif grep -qs "$MARK" "$dest/00-how-to.md"; then
+    echo "==> project : installed before 0.10.0, which kept no version. Refresh with: good-practices $how"
+  else
+    echo "==> project : no rules installed in $dest"
+  fi
+  return 0
+}
+
+# Fast-forward this clone, then run the new install.sh with the remaining options.
+update_pkg() {
+  [[ -d "$PKG/.git" ]] || die "$PKG is not a git clone; download the latest release from ${REPO_URL%.git}/releases"
+  [[ -z "$(git -C "$PKG" status --porcelain)" ]] || die "$PKG has local changes; commit or stash them first"
+  local before
+  before="$(pkg_version)"
+  if [[ $DRY -eq 1 ]]; then
+    echo "==> package : $before; --dry-run: not pulling, only showing the install"
+    exec bash "$PKG/install.sh" ${PASS[@]+"${PASS[@]}"}
+  fi
+  git -C "$PKG" pull --ff-only --quiet || die "git pull failed in $PKG"
+  echo "==> package : $before -> $(pkg_version)"
+  exec bash "$PKG/install.sh" ${PASS[@]+"${PASS[@]}"}
 }
 
 # Print, one per line, the lowercase extensions and special markers found under root.
@@ -233,17 +305,21 @@ compact_rule() {
 main() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
-      --dry-run) DRY=1 ;;
-      --all) ALL=1 ;;
+      --dry-run) DRY=1; PASS+=("$1") ;;
+      --all) ALL=1; PASS+=("$1") ;;
       --compact) ;; # the only mode since 0.8.0; accepted so older commands still work
-      --user-scope) USER_SCOPE=1 ;;
+      --user-scope) USER_SCOPE=1; PASS+=("$1") ;;
       --install-cmd) install_cmd; exit 0 ;;
+      --check-update) CHECK=1 ;;
+      --update) UPDATE=1 ;;
+      --version) pkg_version; exit 0 ;;
       -h|--help) usage ;;
       -*) die "unknown option: $1 (see --help)" ;;
-      *) TARGET="$1"; TARGET_SET=1 ;;
+      *) TARGET="$1"; TARGET_SET=1; PASS+=("$1") ;;
     esac
     shift
   done
+  [[ $UPDATE -eq 0 ]] || update_pkg
   if [[ $USER_SCOPE -eq 1 ]]; then
     [[ $TARGET_SET -eq 0 ]] || die "--user-scope installs into ~/.claude; it takes no path"
     TARGET="$HOME"
@@ -253,6 +329,10 @@ main() {
   [[ -d "$PKG/rules" ]] || die "missing $PKG/rules"
   TARGET="$(cd "$TARGET" && pwd)"
   [[ "$TARGET" != "$PKG" ]] || die "the target is this package itself"
+  if [[ $CHECK -eq 1 ]]; then
+    check_update
+    exit 0
+  fi
   BACKUP_DIR="$TARGET/.claude/good-practices-backup/$(date +%Y%m%d-%H%M%S)"
 
   local wanted="00-how-to secrets repo workflow"
@@ -291,6 +371,7 @@ main() {
     put "$COMPACT_DIR/$rule.md" "$TARGET/$DEST_REL/$rule.md"
   done
   retire_obsolete "$TARGET/$DEST_REL"
+  [[ $DRY -eq 1 ]] || pkg_version >"$TARGET/$DEST_REL/$VERSION_FILE"
 
   local other
   other="$(grep -L "$MARK" "$TARGET/$DEST_REL"/*.md 2>/dev/null || true)"
@@ -303,7 +384,7 @@ main() {
     echo "    Keep one. Drop the global install: rm -r ~/$DEST_REL"
     echo "    or this project's:                rm -r \"$TARGET/$DEST_REL\""
   fi
-  echo "==> new: $NEW, updated: $UPD, unchanged: $SAME, retired: $OBSOLETE"
+  echo "==> new: $NEW, updated: $UPD, unchanged: $SAME, retired: $OBSOLETE (version $(pkg_version))"
   if [[ $USER_SCOPE -eq 1 ]]; then
     echo "    They apply to every project from the next Claude Code session."
   else
