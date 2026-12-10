@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-10
+
+### Changed
+
+- Compact is now the default: each file is installed with its top rules and a pointer to the full list in the package, without the "More rules to follow" list. `--full` installs the full files as before; `--compact` is still accepted. Re-running the installer converts an existing full install. In a 162-run benchmark the compact files passed the same hidden tests as the full ones (244/246) at 17% less cost, and lost on none of the nine tasks.
+
+### Added
+
+- `docs/compact-benchmark.md`: full against compact rules, alone and together with the ponytail plugin, on nine small Python and TypeScript tasks including three front-end screens with a design system. Compact rules with ponytail passed the most hidden tests (245/246) at USD 0.304 per run, less than either form of the rules alone; every configuration kept to the design system, even with no guide and no example screen.
+
 ## [0.6.0] - 2026-12-08
 
 ### Added
