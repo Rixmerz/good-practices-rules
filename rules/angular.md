@@ -3,9 +3,6 @@ paths:
   - "**/*.component.ts"
   - "**/*.directive.ts"
   - "**/*.pipe.ts"
-  - "**/*.service.ts"
-  - "**/*.guard.ts"
-  - "**/*.resolver.ts"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # Good practices: Angular

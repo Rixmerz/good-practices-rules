@@ -111,5 +111,13 @@ rm -r "$b"
 check "--all-projects skips a deleted project" "$(bash "$INSTALL" --all-projects)" "1 refreshed, 1 skipped"
 if bash "$INSTALL" --all-projects "$a" >/dev/null 2>&1; then ko "--all-projects rejects a path" "exit 0"; else ok "--all-projects rejects a path"; fi
 
+# --user-scope warns when a project (here, the current folder) also has the rules.
+p="$(project dup a.py)"
+bash "$INSTALL" "$p" >/dev/null
+check "--user-scope warns about a project copy" "$(cd "$p" && bash "$INSTALL" --user-scope)" "these projects also have the rules installed.*"
+check "--user-scope names the project copy" "$(cd "$p" && bash "$INSTALL" --user-scope)" "$p/.claude/rules/good-practices"
+rm -f "$REG"
+check "--user-scope is quiet without a project copy" "$(cd "$WORK" && bash "$INSTALL" --user-scope | grep -c 'also have the rules' || true)" "^0\$"
+
 echo "passed: $PASSED, failed: $FAILED"
 [[ $FAILED -eq 0 ]]

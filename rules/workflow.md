@@ -20,7 +20,7 @@ Unlike the other files, these rules come from no linter: no tool can check them,
 
 The user rarely says how to validate a change. Deciding that is part of the task: work out from the kind of request what could be wrong, and check each of those things without being asked. Passing tests are one check, not the list.
 
-- **Anything with a screen**: open it and look. Layout at narrow and wide sizes, overflow and long text, empty, loading and error states, keyboard focus, contrast, and that it matches the screens around it.
+- **Anything with a screen**: open it and look. Layout at narrow and wide sizes, overflow and long text, empty, loading and error states, keyboard focus, contrast, and that it matches the screens around it. Check every state the change adds or touches (collapsed and expanded, drawer open and closed, light and dark), each one seen. Reading the code, the commit or a worker's report is not looking, even when a worker built it. If a state is behind a login you cannot pass, say so and do not report it as checked.
 - **Shared state, async work, queues, caches, jobs**: two requests at once, a retry, a timeout, a failure half way, work arriving out of order, and the same message twice.
 - **Data and persistence**: the migration runs on existing rows, it can be rolled back, nulls and duplicates, the size of the real table, and old clients that still send the previous shape.
 - **APIs and inputs**: missing, empty, too long and malformed input, who is allowed to call it, what an error returns, and every existing caller.
@@ -44,6 +44,7 @@ Then:
 
 - Do the work yourself by default: on a small task, delegating cost more and took longer with no better result (measured). Also when its parts depend on each other, or when the request is still ambiguous: a handoff loses context twice, going out and coming back.
 - Delegate when the parts are independent and can run at the same time, when a broad read is needed and only its conclusion matters, when a review must not start from your own reasoning, or when a well-specified mechanical task fits a cheaper model.
+- Set the worker's model explicitly on every call: the cheaper model for well-specified mechanical work, yours only for judgment.
 - One worker per independent part, never more; add no workers for roles the task did not ask for (a planner, a tester, a second reviewer). A generic worker with a precise brief (goal, files to read, what is out of scope, how the result will be checked) beats a predefined role.
 - Start with the cheapest model and effort that can do the task. A stronger model starting cold is no better at what the repository does not say.
 - Escalate on evidence from a failed check, not by default: more effort when the work was shallow (a case missed, nothing verified), a stronger or different model when the approach was wrong, a new plan when the task contradicts itself or its check.

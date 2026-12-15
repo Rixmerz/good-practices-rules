@@ -6,6 +6,7 @@ paths:
 # TypeScript/JavaScript good practices: types, errors, async and security
 
 ## Top rules
+- **Don't write `any`**: use `unknown` and narrow it, or a real type. In tests use a typed factory, `Partial<T>` or `satisfies`, not a cast to `any` (`@typescript-eslint/no-explicit-any`, `deno lint` `no-explicit-any`).
 - **Mark every field assigned only in the constructor `readonly`**. That includes injected services: `constructor(private readonly http: HttpClient)`.
 - **Use optional chaining**: `a?.b?.c` instead of `a && a.b && a.b.c`.
 - **Use `Number.parseInt`, `Number.isNaN` and `Number.parseFloat`**, not the global versions.
@@ -23,13 +24,13 @@ paths:
 - Compare with `undefined` directly instead of `typeof x === 'undefined'`.
 
 ## Async and promises
-- **Never leave a promise floating**: every call that returns a promise is `await`ed, `return`ed, or ends in `.catch(...)` (or `.then(ok, onError)`). Combine several with `Promise.all`/`allSettled` and handle that, never a bare `array.map(asyncFn)`. The trap is calling an async function from a callback-style API that ignores the result, such as Express middleware, event listeners or timers: `route(async () => { … })(req, res, next)` is flagged. Write `route(async () => { … })(req, res, next).catch(next);` so a rejection reaches Express's error handler. Don't silence it with `void`; that only hides the problem.
+- **Never leave a promise floating**: every call that returns a promise is `await`ed, `return`ed, or ends in `.catch(...)` (or `.then(ok, onError)`). Combine several with `Promise.all`/`allSettled` and handle that, never a bare `array.map(asyncFn)`. The trap is calling an async function from a callback-style API that ignores the result, such as Express middleware, event listeners or timers: `route(async () => { … })(req, res, next)` is flagged. Write `route(async () => { … })(req, res, next).catch(next);` so a rejection reaches Express's error handler. Where the project's ESLint enables `@typescript-eslint/no-floating-promises` (`ignoreVoid` defaults to true), `void promise()` is the accepted marker for an intentionally unawaited promise; otherwise use `.catch(...)`.
 - Only `await` promises.
 - In an `async` function, return the value or throw; don't use `Promise.resolve`/`Promise.reject`.
 - A promise inside `try` needs `await` for the `catch` to see it. A `new Promise` executor must not be `async`.
 - Keep async work out of constructors; use an `init()` method or `ngOnInit`.
 - Prefer top-level `await` over `.then()` chains in ESM modules. Don't wrap a single item in `Promise.all([x])`.
-- Don't use the `void` operator; handle an intentionally unawaited promise with `.catch(...)`.
+- Don't use the `void` operator except as that marker; otherwise handle an intentionally unawaited promise with `.catch(...)`.
 
 ## Errors
 - Don't swallow exceptions: an empty `catch` needs handling or a comment explaining why.

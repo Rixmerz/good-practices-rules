@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-15
+
+### Added
+
+- `--user-scope` warns when the current folder or a registered project also has the rules installed, since Claude would load each rule twice (the reverse warning already existed).
+- `00-how-to.md`: when a rule contradicts the project's lint config or its `CLAUDE.md`/`AGENTS.md`, follow the project and say so in one line.
+- `typescript.md`: do not write `any` (`@typescript-eslint/no-explicit-any`, `deno lint`).
+- `workflow.md`: check every state a screen change touches, each one seen, and say so when a state is behind a login; set the worker's model explicitly on every delegation.
+
+### Changed
+
+- `angular.md` no longer loads for `*.service.ts`, `*.guard.ts` and `*.resolver.ts`: in a sample of transcripts it fired mostly on non-Angular TypeScript backends (100 loads, 1 of them Angular). Its rules concern components, directives, pipes and templates, so nothing Angular-specific loses coverage.
+- `typescript.md`: the two `void` lines now agree. Where the project's ESLint enables `@typescript-eslint/no-floating-promises`, `void promise()` is the accepted marker; otherwise use `.catch(...)`.
+
 ## [0.11.0] - 2026-12-10
 
 ### Added
