@@ -457,6 +457,18 @@ main() {
     echo "    Keep one. Drop the global install: rm -r ~/$DEST_REL"
     echo "    or this project's:                rm -r \"$TARGET/$DEST_REL\""
   fi
+  if [[ $USER_SCOPE -eq 1 ]]; then
+    local dir dups=""
+    while IFS= read -r dir; do
+      [[ -n "$dir" && "$dir" != "$HOME" ]] || continue
+      grep -qs "$MARK" "$dir/$DEST_REL/00-how-to.md" && dups="$dups $dir"
+    done < <({ pwd; cut -f1 "$REGISTRY" 2>/dev/null || true; } | sort -u)
+    if [[ -n "$dups" ]]; then
+      echo "==> warning: these projects also have the rules installed; with both, Claude loads each rule twice:"
+      for dir in $dups; do echo "    $dir/$DEST_REL"; done
+      echo "    Keep one: drop the project copy (rm -r <path>) or this global install."
+    fi
+  fi
   echo "==> new: $NEW, updated: $UPD, unchanged: $SAME, retired: $OBSOLETE (version $(pkg_version))"
   if [[ $USER_SCOPE -eq 1 ]]; then
     echo "    They apply to every project from the next Claude Code session."

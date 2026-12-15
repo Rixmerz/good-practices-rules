@@ -16,6 +16,7 @@ Every rule maps to a rule of a named analyzer or linter; none is personal opinio
 | Swift | SwiftLint |
 | GitHub Actions | zizmor and actionlint |
 | Deno, Fresh | `deno lint` |
+| TypeScript `any` and floating promises | typescript-eslint (`no-explicit-any`, `no-floating-promises`) |
 | Hono | the hono-dev plugin's lint rules |
 | Shell · Angular · test files | ShellCheck · angular-eslint · eslint-plugin-jest/vitest/testing-library, ruff `PT`, `go vet`/staticcheck |
 
