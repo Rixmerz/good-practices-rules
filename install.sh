@@ -398,8 +398,10 @@ install_org() {
     echo "==> DRY RUN: nothing is written"
     return 0
   fi
+  local sep=""
+  [[ ! -s "$file" ]] || sep=$'\n'
   {
-    [[ ! -s "$file" ]] || printf '\n'
+    printf '%s' "$sep"
     printf '%s name="%s" -->\n' "$ORG_OPEN" "$ORG"
     printf '# Organization standards: %s\n\n' "$ORG"
     printf '%s\n' "Requirements for every repository under this folder that no repository states: a CI step, a deploy" \

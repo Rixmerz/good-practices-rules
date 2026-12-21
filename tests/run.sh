@@ -40,7 +40,7 @@ check "installs python and the common rules" "$(rules "$p")" "00-how-to.md .*pyt
 check "writes .version" "$(cat "$p/.claude/rules/good-practices/.version")" "^$ver\$"
 check "installed files are compact" "$(cat "$p/.claude/rules/good-practices/python.md")" "more rules, by their analyzer title: $p/.claude/good-practices-full/python.md"
 check "the full list is copied beside the rules" "$(cat "$p/.claude/good-practices-full/python.md")" "^## More rules to follow"
-check "full lists stay outside .claude/rules" "$(ls "$p/.claude/rules/good-practices" | grep -c full || true)" "^0\$"
+check "full lists stay outside .claude/rules" "$(find "$p/.claude/rules/good-practices" -name '*full*' | wc -l | tr -d ' ')" "^0\$"
 check "rules without a long list get no full copy" "$(ls "$p/.claude/good-practices-full")" "^python.md\$"
 check "a second run changes nothing" "$(bash "$INSTALL" "$p")" "new: 0, updated: 0,"
 
