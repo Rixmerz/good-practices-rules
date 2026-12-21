@@ -7,13 +7,15 @@
 #        install.sh --check-update [path]           compare this package, the latest release and <path>'s rules
 #        install.sh --update [install options]      pull the latest release, then install as usual
 #        install.sh --update --all-projects         pull the latest release, then refresh every install
+#        install.sh --org <name> <path>             start the organization standards block in <path>/CLAUDE.md
 #
 #   macOS/Linux: bash. Windows: Git Bash (ships with Git for Windows, which Claude Code also uses).
 #
 #   Walks <path> recursively (skipping node_modules, .git, dist, build, target, venv...) and collects
 #   the file extensions. If <path> holds several repos, it installs the rules for all of them.
 #   Writes <path>/.claude/rules/good-practices/*.md with each file's top rules and a pointer to its
-#   full list in this package (docs/compact-benchmark.md: same quality, 17% less cost). Each rule
+#   full list, copied to <path>/.claude/good-practices-full/ so the pointer works even if this package
+#   moves (docs/compact-benchmark.md: same quality, 17% less cost). Each rule
 #   loads by itself when Claude touches a file in its language. Never deletes anything: adds what is
 #   missing, updates its own files, backs up foreign ones first, and moves its own files that a
 #   newer version no longer ships into the backup.
@@ -31,6 +33,10 @@
 #   --all-projects reinstall every project (and ~/.claude) this package installed into, with the
 #                  options each was installed with. Each install records itself in
 #                  ~/.claude/good-practices-projects; folders that are gone or have no rules are skipped.
+#   --org <name>   write an empty organization standards block into <path>/CLAUDE.md, where <path> is
+#                  the folder that holds the organization's repositories (not a repository itself, so
+#                  the block is never committed). Claude adds each organization-wide requirement there
+#                  when a check fails for a reason no repository states. Leaves an existing block as is.
 #   --version      print this package's version
 set -euo pipefail
 
@@ -38,6 +44,9 @@ PKG="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly PKG
 readonly MARK="Installed by good-practices-rules"
 readonly DEST_REL=".claude/rules/good-practices"
+readonly FULL_REL=".claude/good-practices-full"
+readonly ORG_OPEN="<!-- good-practices:org-standards"
+readonly ORG_CLOSE="<!-- /good-practices:org-standards -->"
 readonly VERSION_FILE=".version"
 readonly REGISTRY="$HOME/.claude/good-practices-projects"
 readonly REPO_URL="https://github.com/Rixmerz/good-practices-rules.git"
@@ -58,6 +67,7 @@ BACKUP_DIR=""
 CHECK=0
 UPDATE=0
 ALL_PROJECTS=0
+ORG=""
 PASS=()
 
 die() {
@@ -347,16 +357,64 @@ retire_obsolete() {
   return 0
 }
 
-# Print a rule file without its "More rules to follow" section, ending with a pointer to the full file.
+# Print a rule file without its "More rules to follow" section, ending with a pointer to its full copy.
 compact_rule() {
   local src="$1"
+  local full="$2"
   local more
   more="$(awk '/^## More rules to follow/{on=1; next} on && /^- /{n++} END{print n+0}' "$src")"
   # Everything before the section, without the blank lines it leaves at the end.
   awk '/^## More rules to follow/{exit} {print}' "$src" | awk 'NF{for(;n>0;n--)print ""; print; next}{n++}'
   if [[ "$more" -gt 0 ]]; then
-    printf '\n%s more rules, by their analyzer title: %s\n' "$more" "$src"
+    printf '\n%s more rules, by their analyzer title: %s\n' "$more" "$full"
   fi
+}
+
+# Copy a rule's full list next to the installed rules, outside .claude/rules so it never loads by itself.
+put_full() {
+  local src="$1"
+  local dst="$2"
+  grep -q '^## More rules to follow' "$src" || return 0
+  cmp -s "$src" "$dst" && return 0
+  [[ $DRY -eq 0 ]] || return 0
+  mkdir -p "$(dirname "$dst")"
+  cp "$src" "$dst"
+}
+
+# Start the organization standards block in $TARGET/CLAUDE.md. $TARGET must hold the organization's
+# repositories without being one, so the block is never committed.
+install_org() {
+  local file="$TARGET/CLAUDE.md"
+  [[ "$ORG" =~ ^[A-Za-z0-9._-]+$ ]] || die "--org takes a name made of letters, digits, '.', '_' or '-'"
+  if git -C "$TARGET" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    die "$TARGET is inside a git repository; pass the folder that holds the repositories, so the block is never committed"
+  fi
+  if grep -qsF "$ORG_OPEN" "$file"; then
+    echo "==> org    : $file already has an organization standards block; left as is"
+    return 0
+  fi
+  echo "==> org    : organization standards for $ORG in $file"
+  if [[ $DRY -eq 1 ]]; then
+    echo "==> DRY RUN: nothing is written"
+    return 0
+  fi
+  {
+    [[ ! -s "$file" ]] || printf '\n'
+    printf '%s name="%s" -->\n' "$ORG_OPEN" "$ORG"
+    printf '# Organization standards: %s\n\n' "$ORG"
+    printf '%s\n' "Requirements for every repository under this folder that no repository states: a CI step, a deploy" \
+      "policy, a platform limit. This file sits outside the repositories and is never committed; never copy" \
+      "these requirements into a repository file or a commit." \
+      "" \
+      "Add a requirement only after a check failed for that reason, as one line under Requirements:" \
+      "a list item saying what a change must do, ending with \`(source: <the check that enforces it>)\`." \
+      "If one contradicts a repository's own CLAUDE.md or AGENTS.md, say so and ask the user." \
+      "" \
+      "## Requirements" \
+      "" \
+      "$ORG_CLOSE"
+  } >>"$file"
+  echo "    Open Claude Code in any repository under $TARGET: this CLAUDE.md loads with it."
 }
 
 main() {
@@ -370,6 +428,7 @@ main() {
       --check-update) CHECK=1 ;;
       --update) UPDATE=1 ;;
       --all-projects) ALL_PROJECTS=1; PASS+=("$1") ;;
+      --org) [[ $# -ge 2 && "$2" != -* ]] || die "--org needs a name"; ORG="$2"; shift ;;
       --version) pkg_version; exit 0 ;;
       -h|--help) usage ;;
       -*) die "unknown option: $1 (see --help)" ;;
@@ -391,6 +450,11 @@ main() {
   [[ -d "$TARGET" ]] || die "directory not found: $TARGET"
   [[ -d "$PKG/rules" ]] || die "missing $PKG/rules"
   TARGET="$(cd "$TARGET" && pwd)"
+  if [[ -n "$ORG" ]]; then
+    [[ $USER_SCOPE -eq 0 && $ALL -eq 0 && $CHECK -eq 0 ]] || die "--org takes only a path (and --dry-run)"
+    install_org
+    exit 0
+  fi
   if [[ $CHECK -eq 1 ]]; then
     check_update
     exit 0
@@ -434,7 +498,8 @@ main() {
   local rule
   for rule in $wanted; do
     [[ -f "$PKG/rules/$rule.md" ]] || die "missing $PKG/rules/$rule.md"
-    compact_rule "$PKG/rules/$rule.md" >"$COMPACT_DIR/$rule.md"
+    compact_rule "$PKG/rules/$rule.md" "$TARGET/$FULL_REL/$rule.md" >"$COMPACT_DIR/$rule.md"
+    put_full "$PKG/rules/$rule.md" "$TARGET/$FULL_REL/$rule.md"
     put "$COMPACT_DIR/$rule.md" "$TARGET/$DEST_REL/$rule.md"
   done
   retire_obsolete "$TARGET/$DEST_REL"

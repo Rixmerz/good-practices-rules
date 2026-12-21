@@ -38,6 +38,7 @@ Then:
 ## When a check fails
 
 - When a check fails for a reason no file in the repository states (a policy, a convention, a trap), write it into the project's instructions before finishing, as a requirement ("a change must …"), not a note or a memory. Scope it to its paths when the instructions allow. One requirement line is not a design doc.
+- If that reason applies to every repository of the organization (a CI step, a deploy policy, a platform limit), write the requirement in the organization standards block instead (marked `good-practices:org-standards`, in a `CLAUDE.md` above the repository), ending with its source. If there is no block, ask the user whether to start one with `good-practices --org <name> <folder that holds the repositories>`. Never write an organization requirement into a repository file or a commit.
 - Never record as a lesson something about code that is not merged yet: the next task will not start from it.
 
 ## When delegating

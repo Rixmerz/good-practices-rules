@@ -93,7 +93,8 @@ good-practices --user-scope     # every rule in ~/.claude, for every project
 ```
 
 Each file is installed with its top rules and a line pointing to its full
-"More rules to follow" list in this package, which Claude opens only when needed.
+"More rules to follow" list, copied to `.claude/good-practices-full/` (outside
+`.claude/rules`, so it never loads by itself), which Claude opens only when needed.
 In a 162-run benchmark ([details](docs/compact-benchmark.md)) the compact files
 passed the same hidden tests as the full ones (244/246) at 17% less cost
 (USD 0.352 against 0.424 per run), and compact rules together with the
@@ -165,6 +166,23 @@ my-project/
 | YAML under `k8s/`, `kubernetes/`, `manifests/`, `charts/`, `helm/`; `kustomization.yaml`, `Chart.yaml` | kubernetes |
 
 `secrets`, `repo`, `workflow` and `00-how-to` are always installed and always loaded (about 8 KB). Open Claude Code in the folder you installed into, so the rules cover every repo inside it.
+
+## Organization standards
+
+Some requirements belong to no repository and no linter: a CI step that rejects a config file, a deploy policy, a platform limit. They apply to every repository of the organization and are learned when a check fails. Keep them in one block in the `CLAUDE.md` of the folder that holds the repositories:
+
+```bash
+good-practices --org acme ~/work      # ~/work holds the repositories; it is not one itself
+```
+
+```text
+~/work/
+├── CLAUDE.md          <!-- good-practices:org-standards name="acme" --> ... loads in every repo below
+├── api-orders/        (git repository)
+└── web-shop/          (git repository)
+```
+
+Claude Code loads a `CLAUDE.md` from every folder above the one it opens, so the block reaches every repository under `~/work` and is never committed to any of them. `workflow.md` tells Claude to add a requirement there, ending with the check that enforces it, when a check fails for an organization-wide reason, and to ask before starting a block that does not exist yet. `--org` refuses a path inside a git repository and leaves an existing block as it is.
 
 ## Global or per project
 

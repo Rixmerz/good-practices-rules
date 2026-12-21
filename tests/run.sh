@@ -38,7 +38,10 @@ out="$(bash "$INSTALL" "$p")"
 check "install finds python" "$out" "found  : py"
 check "installs python and the common rules" "$(rules "$p")" "00-how-to.md .*python.md.*secrets.md.*workflow.md"
 check "writes .version" "$(cat "$p/.claude/rules/good-practices/.version")" "^$ver\$"
-check "installed files are compact" "$(cat "$p/.claude/rules/good-practices/python.md")" "more rules, by their analyzer title: $PKG/rules/python.md"
+check "installed files are compact" "$(cat "$p/.claude/rules/good-practices/python.md")" "more rules, by their analyzer title: $p/.claude/good-practices-full/python.md"
+check "the full list is copied beside the rules" "$(cat "$p/.claude/good-practices-full/python.md")" "^## More rules to follow"
+check "full lists stay outside .claude/rules" "$(ls "$p/.claude/rules/good-practices" | grep -c full || true)" "^0\$"
+check "rules without a long list get no full copy" "$(ls "$p/.claude/good-practices-full")" "^python.md\$"
 check "a second run changes nothing" "$(bash "$INSTALL" "$p")" "new: 0, updated: 0,"
 
 p="$(project dry main.go)"
@@ -118,6 +121,27 @@ check "--user-scope warns about a project copy" "$(cd "$p" && bash "$INSTALL" --
 check "--user-scope names the project copy" "$(cd "$p" && bash "$INSTALL" --user-scope)" "$p/.claude/rules/good-practices"
 rm -f "$REG"
 check "--user-scope is quiet without a project copy" "$(cd "$WORK" && bash "$INSTALL" --user-scope | grep -c 'also have the rules' || true)" "^0\$"
+
+# --org: the organization standards block, outside any repository.
+o="$WORK/org"
+mkdir -p "$o/repo-a"
+g -C "$o/repo-a" init -q
+bash "$INSTALL" --org acme --dry-run "$o" >/dev/null
+check "--org --dry-run writes nothing" "$(ls "$o")" "^repo-a\$"
+check "--org starts the block" "$(bash "$INSTALL" --org acme "$o")" "organization standards for acme"
+check "the block is marked with its name" "$(cat "$o/CLAUDE.md")" '^<!-- good-practices:org-standards name="acme" -->$'
+check "the block has no requirement yet" "$(sed -n '/org-standards name/,/\/good-practices:org-standards/p' "$o/CLAUDE.md" | grep -c '^- ' || true)" "^0\$"
+echo "- A change must keep the build green (source: ci build step)" >>"$o/CLAUDE.md"
+check "a second --org leaves the block as is" "$(bash "$INSTALL" --org acme "$o")" "left as is"
+check "a second --org keeps the requirements" "$(grep -c 'source: ci build step' "$o/CLAUDE.md")" "^1\$"
+printf '# Mine\n' >"$o/repo-a/CLAUDE.md"
+if bash "$INSTALL" --org acme "$o/repo-a" >/dev/null 2>&1; then ko "--org refuses a repository" "exit 0"; else ok "--org refuses a repository"; fi
+check "--org leaves the repository untouched" "$(cat "$o/repo-a/CLAUDE.md")" "^# Mine\$"
+if bash "$INSTALL" --org 'a b' "$o" >/dev/null 2>&1; then ko "--org rejects a bad name" "exit 0"; else ok "--org rejects a bad name"; fi
+if bash "$INSTALL" --org acme --user-scope >/dev/null 2>&1; then ko "--org rejects --user-scope" "exit 0"; else ok "--org rejects --user-scope"; fi
+p2="$WORK/org2"; mkdir -p "$p2"; printf '# Notes\n' >"$p2/CLAUDE.md"
+bash "$INSTALL" --org beta "$p2" >/dev/null
+check "--org appends to an existing CLAUDE.md" "$(head -1 "$p2/CLAUDE.md")" "^# Notes\$"
 
 echo "passed: $PASSED, failed: $FAILED"
 [[ $FAILED -eq 0 ]]
