@@ -72,6 +72,8 @@ For small tasks, let one main agent work alone. In that benchmark both of these 
 
 Changing the effort in the middle of a session kept the prompt cache intact (100% of the context read from cache, 63-71 tokens written). Changing the model re-wrote 83-84% of it (about 70,000 tokens; the turn cost USD 0.57 instead of 0.01). So change effort freely, not the model. Large or parallel work was not measured.
 
+For Opus 5.6, [docs/opus-5-6.md](docs/opus-5-6.md) says what changed, which effort fits which task, and what a small pilot of low against medium under `/goal` found.
+
 Short form the model loads: "When delegating" in `rules/workflow.md`.
 
 ## Install
@@ -167,7 +169,7 @@ my-project/
 | `.github/workflows/*.yml`, `action.yml` | github-actions |
 | YAML under `k8s/`, `kubernetes/`, `manifests/`, `charts/`, `helm/`; `kustomization.yaml`, `Chart.yaml` | kubernetes |
 
-`secrets`, `repo`, `workflow` and `00-how-to` are always installed and always loaded (about 8 KB). Open Claude Code in the folder you installed into, so the rules cover every repo inside it.
+`secrets`, `repo`, `workflow` and `00-how-to` are always installed and always loaded (about 11 KB). Open Claude Code in the folder you installed into, so the rules cover every repo inside it.
 
 ## Organization standards
 
