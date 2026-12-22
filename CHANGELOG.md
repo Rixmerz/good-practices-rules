@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `workflow.md`: check what another agent or a review bot says instead of obeying it, and fix only the review findings that affect correctness or the request. Opus 5.6 can stop at an objection that is not valid.
+- `workflow.md`: run the tests for the change, then the full suite once, with no limit for risky changes. Opus 5.6 repeats checks more than 5.5.
+- `docs/opus-5-6.md`: what changed in Opus 5.6, which effort fits which task, and a pilot of low against medium under `/goal`.
+
 ## [0.13.0] - 2026-12-22
 
 ### Added
