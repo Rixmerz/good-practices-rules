@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-22
+
 ### Added
 
 - `workflow.md`: check what another agent or a review bot says instead of obeying it, and fix only the review findings that affect correctness or the request. Opus 5.6 can stop at an objection that is not valid.
