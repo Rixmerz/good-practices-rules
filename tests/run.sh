@@ -71,6 +71,42 @@ echo "0.0.1" >"$p/.claude/rules/good-practices/.version"
 check "--check-update flags older rules" "$(bash "$INSTALL" --check-update "$p")" "project : 0.0.1, older than the package"
 rm "$p/.claude/rules/good-practices/.version"
 check "--check-update flags rules without a version" "$(bash "$INSTALL" --check-update "$p")" "installed before 0.10.0"
+p="$(project edits a.py)"
+D="$p/.claude/rules/good-practices"
+bash "$INSTALL" "$p" >/dev/null
+check "--check-update: same content" "$(bash "$INSTALL" --check-update "$p")" "content : same as the package"
+echo "- my own rule" >>"$D/workflow.md"
+out="$(bash "$INSTALL" --check-update "$p")"
+check "--check-update names an edited rule" "$out" "edited  : by hand since the install: workflow.md\."
+check "--check-update does not call an edit stale" "$(grep -c 'content :' <<<"$out" || true)" "^0\$"
+check "--dry-run announces the backup" "$(bash "$INSTALL" --dry-run "$p")" "workflow.md \(edited since the install; backed up"
+check "--dry-run makes no backup" "$(ls "$p/.claude")<end>" "^good-practices-full"
+out="$(bash "$INSTALL" "$p")"
+check "an edited rule is backed up" "$(tail -1 "$p"/.claude/good-practices-backup/*/workflow.md)" "^- my own rule\$"
+check "only the edited rule is backed up" "$(ls "$p"/.claude/good-practices-backup/*/)" "^workflow.md\$"
+check "says where to keep your own rules" "$out" "replaced 1 file"
+printf 'mine\n' >"$p/.claude/rules/my-rules.md"
+check "the next run is quiet" "$(bash "$INSTALL" "$p" | grep -c 'replaced\|backed up' || true)" "^0\$"
+check "a rule outside the folder is untouched" "$(cat "$p/.claude/rules/my-rules.md")" "^mine\$"
+# An unedited file the package has changed since: updated, no backup.
+rm -r "$p/.claude/good-practices-backup"
+echo "older text" >>"$D/python.md"
+printf 'python.md %s\n' "$(cksum <"$D/python.md")" >"$D/.sums"
+check "--check-update sees stale content under the same version" "$(bash "$INSTALL" --check-update "$p")" "differs from the package: python.md\."
+check "an outdated rule updates without a backup" "$(bash "$INSTALL" "$p")" "python.md\$"
+check "and leaves no backup" "$(ls "$p/.claude")" "^good-practices-full"
+if [[ -e "$p/.claude/good-practices-backup" ]]; then ko "no backup folder" "it exists"; else ok "no backup folder"; fi
+# A rule whose language left the project keeps its checksum, so a later edit still shows.
+rm "$p/a.py"
+bash "$INSTALL" "$p" >/dev/null
+echo "- edited later" >>"$D/python.md"
+bash "$INSTALL" "$p" >/dev/null
+touch "$p/a.py"
+check "an edit to a rule not refreshed for a while is backed up" "$(bash "$INSTALL" "$p")" "python.md \\(edited since the install"
+# Installed before .sums existed.
+rm "$D/.sums"
+echo "- old edit" >>"$D/workflow.md"
+check "without checksums a changed rule is backed up" "$(bash "$INSTALL" "$p")" "workflow.md \(may have your edits; backed up"
 check "--check-update works from the package folder" "$(cd "$PKG" && bash "$INSTALL" --check-update)" "this is the package folder"
 
 if (cd "$PKG" && bash "$INSTALL" >/dev/null 2>&1); then ko "refuses to install into the package" "it installed"; else ok "refuses to install into the package"; fi
@@ -88,6 +124,13 @@ check "--update --dry-run does not pull" "$(bash "$WORK/c-old/install.sh" --upda
 out="$(bash "$WORK/c-old/install.sh" --update "$p")"
 check "--update pulls the new release" "$out" "package : $ver -> 9.9.9"
 check "--update then installs" "$(cat "$p/.claude/rules/good-practices/.version")" "^9.9.9\$"
+# --check-update against a remote with commits and no new tag.
+git config --global "url.$WORK/remote.git.insteadOf" https://github.com/Rixmerz/good-practices-rules.git
+(cd "$WORK/up" && g tag "v9.9.9" && g push -q "$WORK/remote.git" v9.9.9)
+check "--check-update: clone up to date" "$(bash "$WORK/c-old/install.sh" --check-update "$p")" "latest  : 9.9.9, up to date"
+(cd "$WORK/up" && g commit -q --allow-empty -m unreleased && g push -q "$WORK/remote.git" HEAD:main)
+check "--check-update sees unreleased commits" "$(bash "$WORK/c-old/install.sh" --check-update "$p")" "newer unreleased changes"
+git config --global --unset "url.$WORK/remote.git.insteadOf"
 echo "x" >>"$WORK/c-old/README.md"
 if bash "$WORK/c-old/install.sh" --update "$p" >/dev/null 2>&1; then ko "--update refuses a dirty clone" "exit 0"; else ok "--update refuses a dirty clone"; fi
 

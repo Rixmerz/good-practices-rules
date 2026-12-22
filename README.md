@@ -118,9 +118,11 @@ good-practices --update --user-scope
 good-practices --update --all-projects   # pull, then refresh every project it installed into
 ```
 
-Each install writes the package version to `.claude/rules/good-practices/.version`, so `--check-update` can tell when a project's rules are older than the package. It writes nothing; it needs `git` and network access to read the release tags. `--update` needs a clean `git clone`; if you downloaded a release archive instead, download the new one from [Releases](https://github.com/Rixmerz/good-practices-rules/releases).
+Each install writes the package version to `.claude/rules/good-practices/.version`, so `--check-update` can tell when a project's rules are older than the package. It also compares their content, and this clone with the repository's default branch, so changes that have no release yet show up too. It writes nothing; it needs `git` and network access to read the release tags. `--update` needs a clean `git clone`; if you downloaded a release archive instead, download the new one from [Releases](https://github.com/Rixmerz/good-practices-rules/releases).
 
 Each install also records its folder and options in `~/.claude/good-practices-projects`. `--all-projects` reinstalls every one of them with its own options (`--all`, `--user-scope`), and skips folders that are gone or no longer have the rules. Add `--dry-run` to see what it would do.
+
+An install replaces its own files. It keeps their checksums in `.sums`, and when you edited one it says so and copies it to `.claude/good-practices-backup/` first. Keep your own rules in another file, such as `.claude/rules/my-rules.md`: Claude loads it too, and no install touches it.
 
 Every `vX.Y.Z` tag publishes a release by itself (`.github/workflows/release.yml`), with its `CHANGELOG.md` section as notes and the package as a `.tar.gz`.
 

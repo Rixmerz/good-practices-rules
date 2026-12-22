@@ -17,7 +17,7 @@
 #   full list, copied to <path>/.claude/good-practices-full/ so the pointer works even if this package
 #   moves (docs/compact-benchmark.md: same quality, 17% less cost). Each rule
 #   loads by itself when Claude touches a file in its language. Never deletes anything: adds what is
-#   missing, updates its own files, backs up foreign ones first, and moves its own files that a
+#   missing, updates its own files, backs up foreign ones and any you edited first, and moves its own files that a
 #   newer version no longer ships into the backup.
 #
 #   --dry-run      show what it would do without writing
@@ -48,6 +48,7 @@ readonly FULL_REL=".claude/good-practices-full"
 readonly ORG_OPEN="<!-- good-practices:org-standards"
 readonly ORG_CLOSE="<!-- /good-practices:org-standards -->"
 readonly VERSION_FILE=".version"
+readonly SUMS_FILE=".sums"
 readonly REGISTRY="$HOME/.claude/good-practices-projects"
 readonly REPO_URL="https://github.com/Rixmerz/good-practices-rules.git"
 readonly PRUNE_DIRS=".git node_modules bower_components .venv venv env __pycache__ .pytest_cache .mypy_cache
@@ -63,6 +64,7 @@ NEW=0
 UPD=0
 SAME=0
 OBSOLETE=0
+BACKED_UP=0
 BACKUP_DIR=""
 CHECK=0
 UPDATE=0
@@ -126,6 +128,69 @@ is_newer() {
   [[ "$1" != "$2" && "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" == "$2" ]]
 }
 
+# The checksum of a file's content, without its name.
+sum_of() {
+  cksum <"$1"
+}
+
+# True when an installed rule no longer has the content the installer wrote. Installs older than the
+# checksum file cannot tell, so any of their files may have been edited.
+edited() {
+  local recorded
+  recorded="$(sed -n "s|^$(basename "$1") ||p" "$(dirname "$1")/$SUMS_FILE" 2>/dev/null || true)"
+  [[ "$recorded" != "$(sum_of "$1")" ]]
+}
+
+# Record the checksum of the rules just written to dir, for edited(). A rule this run did not write
+# keeps its old line, so an edit to it still shows.
+write_sums() {
+  local dir="$1"
+  shift
+  local rule
+  local tmp="$dir/$SUMS_FILE.tmp.$$"
+  {
+    for rule in "$@"; do printf '%s.md %s\n' "$rule" "$(sum_of "$dir/$rule.md")"; done
+    awk -v now=" $* " '{r = $1; sub(/\.md$/, "", r)} index(now, " " r " ") == 0' "$dir/$SUMS_FILE" 2>/dev/null || true
+  } >"$tmp"
+  mv "$tmp" "$dir/$SUMS_FILE"
+}
+
+# True when this clone lacks commits that are on the remote's default branch, which --update would pull.
+behind_remote() {
+  [[ -d "$PKG/.git" ]] || return 1
+  local head
+  head="$(git ls-remote "$REPO_URL" HEAD 2>/dev/null | cut -f1)"
+  [[ -n "$head" ]] || return 1
+  ! git -C "$PKG" merge-base --is-ancestor "$head" HEAD 2>/dev/null
+}
+
+# Compare the rules installed in dest with what this package would install, whatever their version says.
+check_content() {
+  local dest="$1"
+  local how="$2"
+  local file name src full stale="" mine=""
+  local tmp
+  tmp="$(mktemp)"
+  for file in "$dest"/*.md; do
+    grep -qs "$MARK" "$file" || continue
+    name="$(basename "$file")"
+    src="$PKG/rules/$name"
+    full="$TARGET/$FULL_REL/$name"
+    if [[ -f "$src" ]]; then
+      compact_rule "$src" "$full" >"$tmp"
+      if cmp -s "$tmp" "$file"; then
+        if grep -q '^## More rules to follow' "$src" && ! cmp -s "$src" "$full"; then stale="$stale $name"; fi
+        continue
+      fi
+    fi
+    if [[ -f "$dest/$SUMS_FILE" ]] && edited "$file"; then mine="$mine $name"; else stale="$stale $name"; fi
+  done
+  rm -f "$tmp"
+  [[ -z "$stale" ]] || echo "==> content : differs from the package:$stale. Refresh with: good-practices $how"
+  [[ -z "$mine" ]] || echo "==> edited  : by hand since the install:$mine. A refresh replaces them and keeps a backup"
+  [[ -n "$stale$mine" ]] || echo "==> content : same as the package"
+}
+
 # The highest vX.Y.Z tag on GitHub, without the v; empty when it cannot be reached.
 latest_release() {
   git ls-remote --tags --refs "$REPO_URL" 'v*' 2>/dev/null |
@@ -143,6 +208,8 @@ check_update() {
     echo "==> latest  : unknown (could not reach $REPO_URL)"
   elif is_newer "$ver" "$latest"; then
     echo "==> latest  : $latest, newer. Update with: good-practices --update $how"
+  elif behind_remote; then
+    echo "==> latest  : $latest, but the repository has newer unreleased changes. Get them with: good-practices --update $how"
   else
     echo "==> latest  : $latest, up to date"
   fi
@@ -156,8 +223,9 @@ check_update() {
     if is_newer "$installed" "$ver"; then
       echo "==> project : $installed, older than the package. Refresh with: good-practices $how"
     else
-      echo "==> project : $installed, same as the package ($dest)"
+      echo "==> project : $installed, same version as the package ($dest)"
     fi
+    check_content "$dest" "$how"
   elif grep -qs "$MARK" "$dest/00-how-to.md"; then
     echo "==> project : installed before 0.10.0, which kept no version. Refresh with: good-practices $how"
   else
@@ -307,7 +375,8 @@ rules_for() {
   return 0
 }
 
-# Copy src to dst: create it, update it if it is ours, or back it up first if it came from elsewhere.
+# Copy src to dst: create it, or update it. A file from elsewhere, or one of ours edited since the
+# install, is backed up first.
 put() {
   local src="$1"
   local dst="$2"
@@ -317,10 +386,18 @@ put() {
       SAME=$((SAME + 1))
       return 0
     fi
-    if grep -q "$MARK" "$dst"; then
+    local why=""
+    if ! grep -q "$MARK" "$dst"; then
+      why="not from this package"
+    elif edited "$dst"; then
+      why="edited since the install"
+      [[ -f "$(dirname "$dst")/$SUMS_FILE" ]] || why="may have your edits"
+      BACKED_UP=$((BACKED_UP + 1))
+    fi
+    if [[ -z "$why" ]]; then
       echo "  ~ $rel"
     else
-      echo "  ~ $rel (not from this package; backed up to ${BACKUP_DIR#"$TARGET"/})"
+      echo "  ~ $rel ($why; backed up to ${BACKUP_DIR#"$TARGET"/})"
       if [[ $DRY -eq 0 ]]; then
         mkdir -p "$BACKUP_DIR"
         cp -p "$dst" "$BACKUP_DIR/"
@@ -507,6 +584,8 @@ main() {
   retire_obsolete "$TARGET/$DEST_REL"
   if [[ $DRY -eq 0 ]]; then
     pkg_version >"$TARGET/$DEST_REL/$VERSION_FILE"
+    # shellcheck disable=SC2086 # one argument per rule name; they hold no spaces
+    write_sums "$TARGET/$DEST_REL" $wanted
     register_target
   fi
 
@@ -537,6 +616,10 @@ main() {
     fi
   fi
   echo "==> new: $NEW, updated: $UPD, unchanged: $SAME, retired: $OBSOLETE (version $(pkg_version))"
+  if [[ $BACKED_UP -gt 0 ]]; then
+    echo "==> replaced $BACKED_UP file(s) that had, or may have had, your edits. Keep your own rules in"
+    echo "    .claude/rules/<name>.md, outside good-practices/: Claude loads them too and no install touches them."
+  fi
   if [[ $USER_SCOPE -eq 1 ]]; then
     echo "    They apply to every project from the next Claude Code session."
   else

@@ -6,14 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-22
+
 ### Added
 
 - `--org <name> <path>`: starts an organization standards block (`<!-- good-practices:org-standards name="..." -->`) in `<path>/CLAUDE.md`, where `<path>` holds the organization's repositories without being one, so the block is never committed. It refuses a path inside a git repository and leaves an existing block, and its requirements, as they are.
 - `workflow.md`: a check that fails for a reason shared by every repository of the organization (a CI step, a deploy policy, a platform limit) goes into the organization standards block with its source, never into a repository file or a commit.
 - `00-how-to.md`: organization standards apply to every repository under them and win over a rule here.
+- `--check-update` compares the content of the installed rules with the package, and the clone with the repository's default branch. Before, it compared only version numbers and said "up to date" while unreleased changes were missing.
+- `workflow.md`: bring a pull request up to date with its base and run the checks on that commit before merging; with several waiting, one at a time.
 
 ### Fixed
 
+- An install replaced a rule you had edited without a word. It now keeps checksums of what it wrote (`.sums`), backs an edited file up first and says so. The first refresh of an older install has no checksums and backs up every file it changes.
 - The "N more rules" pointer of an installed rule named the file in this package, so it broke when the package was moved or deleted. Each install now copies the full lists it points to into `.claude/good-practices-full/` (outside `.claude/rules`, so they never load by themselves) and points there.
 
 ## [0.12.0] - 2026-12-15
