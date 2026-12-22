@@ -33,6 +33,7 @@ Then:
 
 - Prove each check with a fact: a test that ran, a type check, the program's real output, a screenshot you looked at.
 - Say which checks you ran, and which you could not run and why. Never report an unrun check as done.
+- Before merging a pull request, bring its branch up to date with the base branch and run the checks on that exact commit. When several are waiting, merge one at a time and repeat for the next: each can be green alone and break together (two migrations with one number, a test that uses a column another one dropped).
 - Never weaken, skip or delete a test to make it pass. If a test is wrong, say why before changing it.
 
 ## When a check fails
