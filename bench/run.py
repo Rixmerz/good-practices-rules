@@ -23,14 +23,15 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 TASKS = sorted(p.name for p in (HERE / "tasks").iterdir() if p.is_dir())
-CONFIGS = ("base", "rules", "no-workflow")  # nothing; an install; an install without workflow.md
+# Nothing; an install; an install without workflow.md; the hooks of hook-n-hooks; an install and the hooks.
+CONFIGS = ("base", "rules", "no-workflow", "hk", "rules-hk")
 RUN_SECONDS = 600
 
 
 def prepare(folder, task, config, log):
     """A fresh project for one run, and what records the rules it loads."""
     shutil.copytree(HERE / "tasks" / task / "seed", folder)
-    if config != "base":
+    if config not in ("base", "hk"):
         subprocess.run(["bash", HERE.parent / "install.sh", folder], check=True, capture_output=True,
                        env={**os.environ, "CLAUDE_CONFIG_DIR": str(log / "config")})
     if config == "no-workflow":
@@ -67,6 +68,11 @@ def records(path):
     return [json.loads(line) for line in lines if line.strip()]
 
 
+def verdicts(path):
+    """What each check of hk at the end of a turn found: pass, untested, sent-back..."""
+    return [line.split()[-1] for line in path.read_text().splitlines()] if path.exists() else []
+
+
 def run_once(task, config, model, work):
     log = Path(tempfile.mkdtemp(dir=work))
     folder = log / "project"
@@ -74,9 +80,13 @@ def run_once(task, config, model, work):
     prompt = (HERE / "tasks" / task / "prompt.txt").read_text()
     command = ["claude", "-p", prompt, "--model", model, "--setting-sources", "project", "--strict-mcp-config",
                "--permission-mode", "acceptEdits", "--allowedTools", "Read,Write,Edit,Bash", "--output-format", "json"]
+    env = dict(os.environ)
+    if config in ("hk", "rules-hk"):
+        command += ["--plugin-dir", env["HK_PLUGIN"]]
+        env["HK_DATA_DIR"] = str(log / "hk")
     try:
         done = subprocess.run(command, cwd=folder, capture_output=True, text=True, timeout=RUN_SECONDS,
-                              stdin=subprocess.DEVNULL)
+                              stdin=subprocess.DEVNULL, env=env)
         answer = json.loads(done.stdout)
         answer = answer[-1] if isinstance(answer, list) else answer
         error = "claude reported an error" if answer.get("is_error") else None
@@ -89,6 +99,7 @@ def run_once(task, config, model, work):
     read = any("rules/good-practices" in a for a in asked)
     return {"task": task, "config": config, "model": model, "error": error, "tests": judge(folder, task),
             "usd": answer.get("total_cost_usd", 0), "seconds": round(answer.get("duration_ms", 0) / 1000),
+            "turns": answer.get("num_turns", 0), "hk": verdicts(log / "hk/verify/tally.txt"),
             "loaded": loaded, "read_rules": read, "opened_full_list": opened}
 
 
@@ -105,8 +116,8 @@ def fisher(a, b, c, d):
 def report(rows):
     good = [r for r in rows if not r["error"]]
     print(f"{len(rows)} runs, {len(rows) - len(good)} with an error (left out)\n")
-    print("| Config | Runs | Function tests | Security tests | Runs with every security test | USD per run | "
-          "Language rules loaded | Rules read by hand | Full list opened |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    print("| Config | Runs | Function tests | Security tests | Runs with every test | USD per run | Turns | hk sent back | "
+          "Language rules loaded | Rules read by hand | Full list opened |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     clean = {}
     groups = defaultdict(list)
     for r in good:
@@ -117,16 +128,18 @@ def report(rows):
         for security in (False, True):
             tests = [ok for r in runs for name, ok in r["tests"].items() if name.startswith("test_security") == security]
             cells.append(f"{sum(tests)}/{len(tests)}")
-        safe = sum(all(ok for name, ok in r["tests"].items() if name.startswith("test_security")) for r in runs)
+        safe = sum(all(r["tests"].values()) for r in runs)
         clean[config] = (safe, len(runs) - safe)
         usd = sum(r["usd"] for r in runs) / len(runs)
         print(f"| {config} | {len(runs)} | {cells[0]} | {cells[1]} | {safe}/{len(runs)} | {usd:.3f} | "
+              f"{sum(r.get('turns', 0) for r in runs) / len(runs):.1f} | "
+              f"{sum('sent-back' in r.get('hk', []) for r in runs)}/{len(runs)} | "
               f"{sum('python.md' in r['loaded'] for r in runs)}/{len(runs)} | "
               f"{sum(r.get('read_rules', False) for r in runs)}/{len(runs)} | "
               f"{sum(r['opened_full_list'] for r in runs)}/{len(runs)} |")
     for config in clean:
         if config != "base" and "base" in clean:
-            print(f"\n{config} against base, runs with every security test: p = {fisher(*clean[config], *clean['base']):.2f} "
+            print(f"\n{config} against base, runs with every test: p = {fisher(*clean[config], *clean['base']):.2f} "
                   "(Fisher, two-sided)")
     failed = defaultdict(int)
     for r in good:
@@ -170,6 +183,8 @@ def main():
             return selftest(work)
         if args.max_usd is None:
             parser.error("--max-usd is required: each run spends money")
+        if "hk" in args.configs and not os.environ.get("HK_PLUGIN"):
+            parser.error("the hk configurations need HK_PLUGIN, a checkout of hook-n-hooks (and HK_BIN, its built hk)")
         spent = 0.0
         # Configurations take turns, so a slow or odd hour hits all of them alike.
         plan = [(t, c) for _ in range(args.runs) for t in args.tasks.split(",") for c in args.configs.split(",")]

@@ -1,0 +1,1 @@
+In shop/money.py, make total() return a Decimal rounded to two places instead of a float, so that sums of prices are exact.
