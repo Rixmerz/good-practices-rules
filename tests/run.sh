@@ -260,6 +260,11 @@ rm "$p/ruff.toml"; echo '[tool.ruff.lint]' >"$p/pyproject.toml"
 check "--linters sees ruff in pyproject.toml" "$(bash "$INSTALL" --linters "$p")" "= pyproject.toml is yours"
 check "--linters says when it has nothing" "$(bash "$INSTALL" --linters "$(project lint-none a.java)")" "no starter config"
 
+p="$(project lint-ts src/a.tsx)"
+check "--linters covers TypeScript" "$(bash "$INSTALL" --linters "$p")" "\\+ eslint.config.mjs"
+p="$(project lint-deno a.ts deno.json)"
+check "--linters leaves deno lint to Deno" "$(bash "$INSTALL" --linters "$p")" "= deno.json is yours"
+
 # The rule files themselves.
 bad=""
 for f in "$PKG"/rules/*.md; do

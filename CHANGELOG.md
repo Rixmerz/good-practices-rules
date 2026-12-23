@@ -13,7 +13,7 @@ All notable changes to this project are documented here. The format follows
 - `powershell.md` and `xml.md` installed no rule at all, only a pointer; they and `plsql.md` now start with the rules that matter most.
 - Vue, Svelte, Astro and Razor files, `.mts`/`.cts`, `.pyi`, `Containerfile`, kustomize overlays, `Rakefile`, `*.gemspec` and every `*.sbt` are detected and load their rules. Scripts without an extension are detected by their first line.
 - `00-how-to.md`: a file written by a shell command does not load its rules, so read them first; open the full list when reviewing or when the request is about security.
-- `--linters`: starter configs for ruff, golangci-lint and RuboCop with the checks that match the rules, where a project has none.
+- `--linters`: starter configs for ruff, golangci-lint, RuboCop and ESLint with the checks that match the rules, where a project has none.
 - `bench/`: a benchmark anyone can run, with tasks that need security nobody asks for. It records which rules loaded. First result, in `docs/security-benchmark.md`: no difference with or without the rules, at about twice the cost.
 - Tests: every rule file is well formed, every name the installer uses exists, and the names Relay depends on stay. CI has time limits, and a release runs the tests first.
 

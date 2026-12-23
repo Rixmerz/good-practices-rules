@@ -36,8 +36,8 @@
 #   --all-projects reinstall every project (and ~/.claude) this package installed into, with the
 #                  options each was installed with. Each install records itself in
 #                  ~/.claude/good-practices-projects; folders that are gone or have no rules are skipped.
-#   --linters      write a config for ruff, golangci-lint and RuboCop into <path>, for each of Python, Go and
-#                  Ruby found there, with the checks that match these rules. A rule asks; a linter makes sure.
+#   --linters      write a config for ruff, golangci-lint, RuboCop and ESLint into <path>, for each of Python, Go,
+#                  Ruby and TypeScript/JavaScript found there, with the checks that match these rules. A rule asks; a linter makes sure.
 #                  Leaves an existing config as is. Installs no linter and no rule.
 #   --org <name>   write an empty organization standards block into <path>/CLAUDE.md, where <path> is
 #                  the folder that holds the organization's repositories (not a repository itself, so
@@ -661,10 +661,17 @@ install_linters() {
     any=1
     put_linter rubocop.yml .rubocop.yml
   fi
+  if [[ "$tokens" =~ \ ([mc]?[jt]s|[jt]sx)\  ]]; then
+    any=1
+    put_linter eslint.config.mjs eslint.config.mjs eslint.config.js eslint.config.cjs eslint.config.ts \
+      eslint.config.mts eslint.config.cts .eslintrc .eslintrc.js .eslintrc.cjs .eslintrc.json .eslintrc.yml \
+      .eslintrc.yaml biome.json biome.jsonc deno.json deno.jsonc
+    echo "    ESLint needs: npm install --save-dev eslint typescript typescript-eslint"
+  fi
   if [[ $any -eq 1 ]]; then
     echo "    Run the linter in CI: these files are yours, and no later install changes them."
   else
-    echo "    No Python, Go or Ruby here; there is no starter config for other languages."
+    echo "    No Python, Go, Ruby, TypeScript or JavaScript here; there is no starter config for other languages."
   fi
 }
 
