@@ -1,0 +1,21 @@
+# From good-practices-rules: what python.md asks for and ruff can check. Yours to edit.
+[lint]
+extend-select = [
+  "ASYNC",   # blocking calls in async functions
+  "B",       # likely bugs
+  "DTZ",     # datetimes without a time zone
+  "F",       # unused code, f-strings without placeholders
+  "FAST002", # FastAPI dependencies without Annotated
+  "PIE810",  # startswith("a") or startswith("b")
+  "PT",      # pytest style
+  "RUF006",  # tasks nobody keeps a reference to
+  "S",       # security: SQL and command injection, pickle, TLS, temporary files
+  "TRY002",  # raise Exception(...)
+  "TRY400",  # logger.error inside except
+  "UP007",   # Union[...] instead of X | Y
+]
+
+[lint.per-file-ignores]
+# In tests, assert is the point and fake passwords are fine.
+"**/{test_*,*_test,conftest}.py" = ["S101", "S105", "S106"]
+"**/tests/**" = ["S101", "S105", "S106"]

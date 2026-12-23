@@ -7,6 +7,7 @@
 #        install.sh --check-update [path]           compare this package, the latest release and <path>'s rules
 #        install.sh --update [install options]      pull the newest version, then install as usual
 #        install.sh --update --all-projects         pull the newest version, then refresh every install
+#        install.sh --linters [--dry-run] [path]    add starter linter configs where <path> has none
 #        install.sh --org <name> <path>             start the organization standards block in <path>/CLAUDE.md
 #
 #   macOS/Linux: bash. Windows: Git Bash (ships with Git for Windows, which Claude Code also uses).
@@ -35,6 +36,9 @@
 #   --all-projects reinstall every project (and ~/.claude) this package installed into, with the
 #                  options each was installed with. Each install records itself in
 #                  ~/.claude/good-practices-projects; folders that are gone or have no rules are skipped.
+#   --linters      write a config for ruff, golangci-lint and RuboCop into <path>, for each of Python, Go and
+#                  Ruby found there, with the checks that match these rules. A rule asks; a linter makes sure.
+#                  Leaves an existing config as is. Installs no linter and no rule.
 #   --org <name>   write an empty organization standards block into <path>/CLAUDE.md, where <path> is
 #                  the folder that holds the organization's repositories (not a repository itself, so
 #                  the block is never committed). Claude adds each organization-wide requirement there
@@ -75,6 +79,7 @@ BACKUP_DIR=""
 CHECK=0
 UPDATE=0
 ALL_PROJECTS=0
+LINTERS=0
 ORG=""
 PASS=()
 
@@ -620,6 +625,49 @@ install_org() {
   echo "    Open Claude Code in any repository under $TARGET: this CLAUDE.md loads with it."
 }
 
+# Offer the checks that match the rules as linter configs: a rule only asks. $1: language and file name in
+# linters/; $2: name in the project; the rest: files that mean the project has its own.
+put_linter() {
+  local src="$PKG/linters/$1"
+  local dst="$TARGET/$2"
+  shift # what is left starts with the name in the project: that file counts as the project's own too
+  local own
+  for own in "$@"; do
+    [[ -f "$TARGET/$own" ]] || continue
+    # pyproject.toml holds the settings of many tools.
+    [[ "$own" != pyproject.toml ]] || grep -q '^\[tool\.ruff' "$TARGET/$own" || continue
+    echo "  = $own is yours; left as is. Compare it with $src"
+    return 0
+  done
+  echo "  + ${dst#"$TARGET"/}"
+  [[ $DRY -eq 1 ]] || cp "$src" "$dst"
+}
+
+install_linters() {
+  local tokens
+  tokens=" $(scan_tokens "$TARGET" | sort -u | tr '\n' ' ')"
+  echo "==> linters: $TARGET"
+  [[ $DRY -eq 0 ]] || echo "==> DRY RUN: nothing is written"
+  local any=0
+  if [[ "$tokens" == *" py "* ]]; then
+    any=1
+    put_linter ruff.toml ruff.toml .ruff.toml pyproject.toml
+  fi
+  if [[ "$tokens" == *" go "* ]]; then
+    any=1
+    put_linter golangci.yml .golangci.yml .golangci.yaml .golangci.toml .golangci.json
+  fi
+  if [[ "$tokens" == *" rb "* ]]; then
+    any=1
+    put_linter rubocop.yml .rubocop.yml
+  fi
+  if [[ $any -eq 1 ]]; then
+    echo "    Run the linter in CI: these files are yours, and no later install changes them."
+  else
+    echo "    No Python, Go or Ruby here; there is no starter config for other languages."
+  fi
+}
+
 main() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -631,6 +679,7 @@ main() {
       --check-update) CHECK=1 ;;
       --update) UPDATE=1 ;;
       --all-projects) ALL_PROJECTS=1; PASS+=("$1") ;;
+      --linters) LINTERS=1 ;;
       --org) [[ $# -ge 2 && "$2" != -* ]] || die "--org needs a name"; ORG="$2"; shift ;;
       --version) pkg_version; exit 0 ;;
       -h|--help) usage ;;
@@ -658,6 +707,12 @@ main() {
   if [[ -n "$ORG" ]]; then
     [[ $USER_SCOPE -eq 0 && $ALL -eq 0 && $CHECK -eq 0 ]] || die "--org takes only a path (and --dry-run)"
     install_org
+    exit 0
+  fi
+  if [[ $LINTERS -eq 1 ]]; then
+    [[ $USER_SCOPE -eq 0 && $ALL -eq 0 && $CHECK -eq 0 ]] || die "--linters takes only a path (and --dry-run)"
+    [[ "$TARGET" != "$PKG" ]] || die "the target is this package itself"
+    install_linters
     exit 0
   fi
   if [[ $CHECK -eq 1 ]]; then

@@ -1,0 +1,22 @@
+# From good-practices-rules: what go.md asks for and golangci-lint (v2) can check. Yours to edit.
+version: "2"
+linters:
+  enable:
+    - bodyclose # HTTP response bodies left open
+    - containedctx # a context stored in a struct
+    - contextcheck # context.Background() where a ctx was received
+    - gocritic
+    - gosec # security: SQL and command injection, TLS, paths. Misses `return db.Query("..." + x)`
+    - revive
+    - rowserrcheck
+    - sqlclosecheck
+  settings:
+    gocritic:
+      enabled-checks:
+        - paramTypeCombine
+    revive:
+      rules:
+        - name: blank-imports
+        - name: redefines-builtin-id
+issues:
+  uniq-by-line: false # otherwise one finding hides the others of its line

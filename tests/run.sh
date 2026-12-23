@@ -244,6 +244,20 @@ out="$(bash "$INSTALL" --all-projects)"
 check "--all-projects finds the global install there" "$out" "2 refreshed, 0 skipped, 0 failed"
 unset CLAUDE_CONFIG_DIR
 
+# --linters: a config only where the project has none.
+p="$(project lint a.py b.go c.rb pyproject.toml .golangci.yaml)"
+bash "$INSTALL" --linters --dry-run "$p" >/dev/null
+check "--linters --dry-run writes nothing" "$(ls -A "$p" | tr '\n' ' ')" "^.golangci.yaml a.py b.go c.rb pyproject.toml \$"
+out="$(bash "$INSTALL" --linters "$p")"
+check "--linters adds the missing configs" "$(ls -A "$p" | tr '\n' ' ')" "^.golangci.yaml .rubocop.yml a.py b.go c.rb pyproject.toml ruff.toml \$"
+check "--linters leaves an existing config" "$out" "= .golangci.yaml is yours"
+echo "mine" >"$p/ruff.toml"
+bash "$INSTALL" --linters "$p" >/dev/null
+check "--linters never overwrites" "$(cat "$p/ruff.toml")" "^mine\$"
+rm "$p/ruff.toml"; echo '[tool.ruff.lint]' >"$p/pyproject.toml"
+check "--linters sees ruff in pyproject.toml" "$(bash "$INSTALL" --linters "$p")" "= pyproject.toml is yours"
+check "--linters says when it has nothing" "$(bash "$INSTALL" --linters "$(project lint-none a.java)")" "no starter config"
+
 # The rule files themselves.
 bad=""
 for f in "$PKG"/rules/*.md; do

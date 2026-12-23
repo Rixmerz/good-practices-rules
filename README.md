@@ -183,6 +183,10 @@ my-project/
 
 `secrets`, `repo`, `workflow` and `00-how-to` are always installed and always loaded (about 11 KB). Open Claude Code in the folder you installed into, so the rules cover every repo inside it.
 
+## Linter configs
+
+A rule asks Claude; a linter makes sure. For Python, Go and Ruby, `good-practices --linters .` writes a starter config for ruff, golangci-lint (v2) or RuboCop with the checks that match these rules, such as SQL and command injection, unsafe deserialization and dates without a time zone. They catch the common forms, not every one: gosec, for example, misses a concatenated query inside a `return`. The command leaves an existing config alone, installs no linter, and never touches the file again. Run the linter in CI. Other languages have no starter config yet.
+
 ## Organization standards
 
 Some requirements belong to no repository and no linter: a CI step that rejects a config file, a deploy policy, a platform limit. They apply to every repository of the organization and are learned when a check fails. Keep them in one block in the `CLAUDE.md` of the folder that holds the repositories:

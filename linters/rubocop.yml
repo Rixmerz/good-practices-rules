@@ -1,0 +1,9 @@
+# From good-practices-rules: likely bugs and security, no style. Yours to edit.
+AllCops:
+  NewCops: enable
+  SuggestExtensions: false
+  DisabledByDefault: true
+Lint:
+  Enabled: true
+Security:
+  Enabled: true
