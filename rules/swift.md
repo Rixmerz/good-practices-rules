@@ -16,6 +16,11 @@ paths:
 - Give images that carry meaning an accessibility label, and tappable views the `.isButton` or `.isLink` trait (`accessibility_label_for_image`, `accessibility_trait_for_button`).
 - `UpperCamelCase` types, `lowerCamelCase` identifiers (`type_name`, `identifier_name`).
 
+## Security
+- **Never build SQL by interpolation**: bind values with `sqlite3_bind_*` or your library's arguments (`arguments: [id]` in GRDB) (CodeQL `swift/sql-injection`).
+- Don't pass user data to `Process` arguments that a shell reads, to `NSPredicate(format:)` or to `evaluateJavaScript` (CodeQL `swift/command-line-injection`, `swift/predicate-injection`, `swift/unsafe-js-eval`).
+- Keep passwords and tokens in the Keychain, not in `UserDefaults` (CodeQL `swift/cleartext-storage-preferences`).
+
 ## More rules to follow
 Write code that already complies with each one; the ones marked **critical** break builds or production. Rules marked opt-in or analyzer are off by default; enable them in `.swiftlint.yml` under `opt_in_rules:` or `analyzer_rules:`.
 

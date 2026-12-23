@@ -66,6 +66,7 @@ These are the Java rules that fail most often in real projects; apply them as yo
 
 ## Security
 - Never build outgoing URLs, JSON or SQL from user data. For SQL, use a `PreparedStatement` with parameters.
+- Never pass user data to a shell (`new ProcessBuilder("git", "log", ref)`, not `sh -c`), don't read untrusted data with `ObjectInputStream`, and turn off external entities in XML parsers.
 - Never disable TLS certificate or hostname verification. Use TLS 1.2 or later.
 - Don't disable CSRF in Spring Security without a comment justifying it.
 - Keep debug modes such as `@EnableWebSecurity(debug = true)` off in production.

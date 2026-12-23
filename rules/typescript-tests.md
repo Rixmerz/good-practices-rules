@@ -1,6 +1,6 @@
 ---
 paths:
-  - "**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs}"
+  - "**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}"
   - "**/__tests__/**"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->

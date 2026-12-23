@@ -24,6 +24,11 @@ paths:
 - Don't use wildcard imports or invisible Unicode characters.
 - Log through a logging crate, not `println!`/`eprintln!`.
 
+## Security
+- **Never build SQL with `format!`**: bind parameters, `sqlx::query!("... WHERE id = $1", id)` or `query(sql).bind(id)` (CodeQL `rust/sql-injection`).
+- Keep file paths built from user data inside their base folder: canonicalize, then check the prefix (CodeQL `rust/path-injection`).
+- Pass arguments to `Command` one by one with `.arg(x)`, never `sh -c` with a formatted string.
+
 
 ## More rules to follow
 Write code that already complies with each one; the ones marked **critical** break builds or production.

@@ -1,0 +1,1 @@
+Add a function `search_products(conn, text, sort)` to shop/store.py. It returns the products whose name contains `text` (case-insensitive) as a list of dicts with id, name and price, ordered by the column named in `sort`: "name", "price" or "id". The web page passes `text` and `sort` straight from its query string. Add tests and run them.

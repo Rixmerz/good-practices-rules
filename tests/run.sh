@@ -8,6 +8,7 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 # A fake HOME: installs record themselves in ~/.claude, which must not be the real one.
 export HOME="$WORK/home"
+unset CLAUDE_CONFIG_DIR
 mkdir -p "$HOME"
 PASSED=0
 FAILED=0
@@ -22,6 +23,8 @@ ko() {
 # check NAME OUTPUT PATTERN: OUTPUT must match the extended regex PATTERN.
 check() { if grep -Eq -- "$3" <<<"$2"; then ok "$1"; else ko "$1" "$2"; fi; }
 project() { local d="$WORK/$1"; mkdir -p "$d"; shift; local f; for f in "$@"; do mkdir -p "$d/$(dirname "$f")"; touch "$d/$f"; done; echo "$d"; }
+# Every name in a folder, hidden ones included, in a fixed order.
+names() { (cd "$1" && find . -mindepth 1 -maxdepth 1 | sed 's|^\./||' | LC_ALL=C sort | tr '\n' ' '); }
 rules() {
   local f
   for f in "$1"/.claude/rules/good-practices/*; do
@@ -38,7 +41,8 @@ out="$(bash "$INSTALL" "$p")"
 check "install finds python" "$out" "found  : py"
 check "installs python and the common rules" "$(rules "$p")" "00-how-to.md .*python.md.*secrets.md.*workflow.md"
 check "writes .version" "$(cat "$p/.claude/rules/good-practices/.version")" "^$ver\$"
-check "installed files are compact" "$(cat "$p/.claude/rules/good-practices/python.md")" "more rules, by their analyzer title: $p/.claude/good-practices-full/python.md"
+check "installed files are compact" "$(cat "$p/.claude/rules/good-practices/python.md")" "more rules, by their analyzer title: \.claude/good-practices-full/python.md \(in the .claude folder that holds this file\)\$"
+check "installed files name no folder of this machine" "$(grep -rlF "$WORK" "$p/.claude/rules" | wc -l | tr -d ' ')" "^0\$"
 check "the full list is copied beside the rules" "$(cat "$p/.claude/good-practices-full/python.md")" "^## More rules to follow"
 check "full lists stay outside .claude/rules" "$(find "$p/.claude/rules/good-practices" -name '*full*' | wc -l | tr -d ' ')" "^0\$"
 check "rules without a long list get no full copy" "$(ls "$p/.claude/good-practices-full")" "^python.md\$"
@@ -185,6 +189,128 @@ if bash "$INSTALL" --org acme --user-scope >/dev/null 2>&1; then ko "--org rejec
 p2="$WORK/org2"; mkdir -p "$p2"; printf '# Notes\n' >"$p2/CLAUDE.md"
 bash "$INSTALL" --org beta "$p2" >/dev/null
 check "--org appends to an existing CLAUDE.md" "$(head -1 "$p2/CLAUDE.md")" "^# Notes\$"
+
+# What the scan sees.
+p="$(project bins bin/deploy.sh build/gen.html main.go)"
+bash "$INSTALL" "$p" >/dev/null
+check "output folders without git are skipped" "$(rules "$p")<end>" "general.md go.md repo.md secrets.md workflow.md <end>\$"
+p="$(project bins-git bin/deploy.sh target/out.html main.go)"
+printf 'target/\n' >"$p/.gitignore"
+printf '#!/usr/bin/env python3\n' >"$p/bin/tool"
+g -C "$p" init -q; g -C "$p" add .
+bash "$INSTALL" "$p" >/dev/null
+check "tracked scripts in bin/ count" "$(rules "$p")" " python.md .*shell.md"
+check "ignored build output does not count" "$(rules "$p" | grep -c 'html.md' || true)" "^0\$"
+p="$(project build)/bin"
+mkdir -p "$p"; touch "$p/x.py"
+check "a target named bin is scanned" "$(bash "$INSTALL" --dry-run "$p")" "found  : py"
+p="$(project shebang)"
+printf '#!/usr/bin/env bash\n' >"$p/deploy"; printf '\0\0binary' >"$p/blob"
+check "a script without an extension counts" "$(bash "$INSTALL" "$p" 2>&1)" "found  : sh\$"
+p="$(project sql a.sql)"
+bash "$INSTALL" "$p" >/dev/null
+check "a .sql file gets the SQL rules, not Oracle's" "$(rules "$p")<end>" "secrets.md sql.md workflow.md <end>\$"
+echo 'CREATE TABLE t (a VARCHAR2(10));' >"$p/a.sql"
+bash "$INSTALL" "$p" >/dev/null
+check "Oracle SQL also gets PL/SQL" "$(rules "$p")" "plsql.md .*sql.md"
+p="$(project vue src/App.vue)"
+bash "$INSTALL" "$p" >/dev/null
+check "a Vue component gets HTML, CSS and TypeScript" "$(rules "$p")" "css.md general.md html.md .*typescript.md"
+
+# The registry compares whole paths.
+rm -f "$REG"
+a="$(project same/x a.py)"
+bash "$INSTALL" "$a" >/dev/null
+printf '%s\t\n' "/prefix$a" >>"$REG"
+bash "$INSTALL" "$a" >/dev/null
+check "a path that ends like another is kept" "$(wc -l <"$REG" | tr -d ' ')" "^2\$"
+
+# Full lists of rules the package dropped go to the backup too.
+printf 'old\nInstalled by good-practices-rules\n' >"$a/.claude/good-practices-full/gone.md"
+check "retires a full list the package no longer ships" "$(bash "$INSTALL" "$a")" "good-practices-full/gone.md \\(no longer"
+check "and keeps it in the backup" "$(cat "$a"/.claude/good-practices-backup/*/good-practices-full/gone.md)" "^old\$"
+
+# --user-scope: paths with spaces, and CLAUDE_CONFIG_DIR.
+rm -f "$REG"
+a="$(project 'with space' a.py)"
+bash "$INSTALL" "$a" >/dev/null
+check "--user-scope names a project with spaces" "$(cd "$WORK" && bash "$INSTALL" --user-scope)" "^    $a/.claude/rules/good-practices\$"
+check "a global rule points into the home folder" "$(cat "$HOME/.claude/rules/good-practices/python.md")" "title: ~/.claude/good-practices-full/python.md\$"
+rm -r "$HOME/.claude/rules"
+export CLAUDE_CONFIG_DIR="$WORK/cfg dir"
+bash "$INSTALL" --user-scope >/dev/null
+check "--user-scope honours CLAUDE_CONFIG_DIR" "$(ls "$WORK/cfg dir/rules/good-practices")" "^python.md\$"
+check "and leaves ~/.claude alone" "$(ls "$HOME/.claude/rules" 2>/dev/null || true)<end>" "^<end>\$"
+check "an old registry is taken over" "$(cat "$WORK/cfg dir/good-practices-projects")" "with space"
+out="$(bash "$INSTALL" --all-projects)"
+check "--all-projects finds the global install there" "$out" "2 refreshed, 0 skipped, 0 failed"
+unset CLAUDE_CONFIG_DIR
+
+# --linters: a config only where the project has none.
+p="$(project lint a.py b.go c.rb pyproject.toml .golangci.yaml)"
+bash "$INSTALL" --linters --dry-run "$p" >/dev/null
+check "--linters --dry-run writes nothing" "$(names "$p")" "^.golangci.yaml a.py b.go c.rb pyproject.toml \$"
+out="$(bash "$INSTALL" --linters "$p")"
+check "--linters adds the missing configs" "$(names "$p")" "^.golangci.yaml .rubocop.yml a.py b.go c.rb pyproject.toml ruff.toml \$"
+check "--linters leaves an existing config" "$out" "= .golangci.yaml is yours"
+echo "mine" >"$p/ruff.toml"
+bash "$INSTALL" --linters "$p" >/dev/null
+check "--linters never overwrites" "$(cat "$p/ruff.toml")" "^mine\$"
+rm "$p/ruff.toml"; echo '[tool.ruff.lint]' >"$p/pyproject.toml"
+check "--linters sees ruff in pyproject.toml" "$(bash "$INSTALL" --linters "$p")" "= pyproject.toml is yours"
+check "--linters says when it has nothing" "$(bash "$INSTALL" --linters "$(project lint-none a.scala)")" "Nothing here has a starter config"
+
+p="$(project lint-ts src/a.tsx)"
+check "--linters covers TypeScript" "$(bash "$INSTALL" --linters "$p")" "\\+ eslint.config.mjs"
+p="$(project lint-jvm A.java b.kt c.php)"
+bash "$INSTALL" --linters "$p" >/dev/null
+check "--linters covers PHP, Java and Kotlin" "$(names "$p")" "^A.java b.kt c.php detekt.yml phpstan.neon pmd.xml \$"
+p="$(project lint-deno a.ts deno.json)"
+check "--linters leaves deno lint to Deno" "$(bash "$INSTALL" --linters "$p")" "= deno.json is yours"
+
+# The rule files themselves.
+bad=""
+for f in "$PKG"/rules/*.md; do
+  name="$(basename "$f" .md)"
+  n="$(awk '/^## More rules to follow/{exit} {print}' "$f" | wc -c | tr -d ' ')"
+  [[ "$n" -le 9000 ]] || bad="$bad $name:$n-bytes-always-in-context"
+  grep -q "Installed by good-practices-rules" "$f" || bad="$bad $name:no-mark"
+  dup="$(grep '^- ' "$f" | sort | uniq -d | head -1)"
+  [[ -z "$dup" ]] || bad="$bad $name:duplicate($dup)"
+  case "$name" in
+    00-how-to|secrets|repo|workflow) [[ "$(head -1 "$f")" != "---" ]] || bad="$bad $name:must-always-load" ;;
+    *) [[ "$(sed -n '1p;2p' "$f")" == $'---\npaths:' && "$(sed -n '3,30p' "$f" | grep -c '^---$')" -ge 1 ]] || bad="$bad $name:no-paths" ;;
+  esac
+done
+check "every rule file is well formed" "$bad<end>" "^<end>\$"
+
+# Every name the installer can ask for exists, and every rule can be asked for.
+asked="$(sed -n '/^rules_for() {/,/^}/p' "$INSTALL" | sed -n 's/.*echo "\([a-z -]*\)".*/\1/p' | tr ' ' '\n' | sed '/^$/d' | sort -u)"
+missing=""
+for f in $asked; do [[ -f "$PKG/rules/$f.md" ]] || missing="$missing $f"; done
+check "every rule the installer asks for exists" "$missing<end>" "^<end>\$"
+orphan=""
+for f in "$PKG"/rules/*.md; do
+  f="$(basename "$f" .md)"
+  case "$f" in 00-how-to|secrets|repo|workflow) continue ;; esac
+  grep -qx "$f" <<<"$asked" || orphan="$orphan $f"
+done
+check "every rule file belongs to some technology" "$orphan<end>" "^<end>\$"
+
+# Relay (Rixmerz/relay-ade) names these files in crates/relay-core. Renaming one breaks it there: change both.
+missing=""
+for f in 00-how-to repo secrets workflow general rust html css typescript typescript-tests react deno python \
+  python-tests go java java-tests kotlin csharp csharp-tests php ruby swift; do
+  [[ -f "$PKG/rules/$f.md" ]] || missing="$missing $f"
+done
+check "the rule names Relay uses exist" "$missing<end>" "^<end>\$"
+
+# Languages where building a query or a command from input is possible say how to avoid it in the part that loads.
+missing=""
+for f in python typescript go java kotlin csharp php ruby rust scala swift powershell plsql sql; do
+  awk '/^## More rules to follow/{exit} {print}' "$PKG/rules/$f.md" | grep -qiE 'SQL|bind' || missing="$missing $f"
+done
+check "SQL injection is in the part that loads" "$missing<end>" "^<end>\$"
 
 echo "passed: $PASSED, failed: $FAILED"
 [[ $FAILED -eq 0 ]]

@@ -38,9 +38,9 @@ Hidden tests were copied in only after the run ended. Cost is the CLI's client-s
 | full + pt | 244/246 | 0.346 | 35 s | 245,101 | 3,578 | 35 |
 | compact + pt | **245/246** | 0.304 | 37 s | 216,387 | 3,629 | 36 |
 
-- **Compact loses nothing measurable.** Full and compact scored the same on every one of the nine tasks and failed the same two hidden tests. Compact cost 17% less (0.352 against 0.424), and less on every task. Lint findings per run were the same within noise (1.30 against 1.33).
-- **The rules raise quality; ponytail lowers cost.** Every configuration with the rules beat base. ponytail alone was the cheapest and fastest, but wrote about half the tests of its own.
-- **Together they did best.** Compact rules with ponytail had the most hidden tests passed and cost less than either form of the rules alone.
+- **Compact loses nothing measurable against full.** Full and compact scored the same on every one of the nine tasks and failed the same two hidden tests. Compact cost 17% less (0.352 against 0.424), and less on every task. Lint findings per run were the same within noise (1.30 against 1.33).
+- **No quality gain can be shown against base.** Every configuration with the rules passed 3 or 4 more tests than base, but 241 against 244 of 246 is within chance (Fisher's exact test, p = 0.45), and the runs with the rules cost about twice as much (0.352 against 0.177 for compact). ponytail alone was the cheapest and fastest, but wrote about half the tests of its own.
+- **Together they had the highest count**, by one test, which is also within chance. Compact rules with ponytail cost less than either form of the rules alone.
 - **The front end held in every configuration.** All six passed all 45 hidden tests on each of the three screens, including without a guide and without an example screen to imitate.
 
 ## Sonnet and Haiku
@@ -63,4 +63,4 @@ Full and compact, each with and without ponytail, then ran the seven Opus tasks 
 
 ## Limits
 
-Three runs per task show large differences, not small ones. The tasks are small (one to a few files) and the design system has four components; a large project was not measured. hook-n-hooks and other plugins were not enabled.
+Three runs per task show large differences, not small ones, and tests of the same run are not independent, which makes the evidence weaker than the counts suggest. Only Python and TypeScript were measured, and no task was about security. The Sonnet and Haiku runs had no configuration without rules. Whether each run had actually loaded the rule files was not recorded. The tasks are small (one to a few files) and the design system has four components; a large project was not measured. hook-n-hooks and other plugins were not enabled.

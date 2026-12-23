@@ -1,6 +1,6 @@
 ---
 paths:
-  - "**/*.{ts,tsx,js,jsx,mjs,cjs}"
+  - "**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts,vue,svelte,astro}"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # TypeScript/JavaScript good practices: modern APIs and style

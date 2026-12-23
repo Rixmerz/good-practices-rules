@@ -1,14 +1,14 @@
 # good-practices-rules
 
-Good-practice rules for [Claude Code](https://code.claude.com), installed only for the languages a project actually uses. Claude reads them while it writes code, so common bugs, security holes and maintainability problems never make it into a commit.
+Good-practice rules for [Claude Code](https://code.claude.com), installed only for the languages a project actually uses. Claude reads them while it writes code, to keep common bugs, security holes and maintainability problems out of a commit. They are instructions, not a check: keep your linters, tests and security scanner running.
 
-- **2,000+ rules** across 27 technologies, written as concrete instructions with the right way to do it.
-- **Per language and on demand**: each rule file has a `paths:` frontmatter, so it enters Claude's context only when Claude reads or edits a file of that language.
+- **2,000+ rules** across 28 technologies. The ones that matter most are written as concrete instructions with the right way to do it; the rest are listed by their analyzer title, in a file Claude opens when it needs it.
+- **Per language and on demand**: each rule file has a `paths:` frontmatter, so it enters Claude's context only when Claude reads or edits a file of that language with its own tools. A file written by a shell command (`sed -i`, a heredoc, a script) does not load its rules; `00-how-to.md` tells Claude to read them first in that case, and [hook-n-hooks](https://github.com/Rixmerz/hook-n-hooks) can hand them over.
 - **Multi-repo aware**: point it at a folder that holds several repos of one project and it installs the rules for all of them.
 
 ## Where the rules come from
 
-Every rule maps to a rule of a named analyzer or linter; none is personal opinion. The top of each file rewrites the most important ones as instructions with the right way to do it, and "More rules to follow" lists the rest by their official title.
+The rules come from analyzers and linters, not from personal opinion. The top of each file rewrites the most important ones as instructions with the right way to do it, and "More rules to follow" lists the rest by their official title. Many of the rewritten ones name the tool's rule or its CWE; those that don't yet were drawn from the same sources.
 
 | Rules | Source |
 | --- | --- |
@@ -18,6 +18,8 @@ Every rule maps to a rule of a named analyzer or linter; none is personal opinio
 | Deno, Fresh | `deno lint` |
 | TypeScript `any` and floating promises | typescript-eslint (`no-explicit-any`, `no-floating-promises`) |
 | Hono | the hono-dev plugin's lint rules |
+| Injection and other security rules in the part that loads | CodeQL, ruff `S` (bandit), gosec, Brakeman, RuboCop, Find Security Bugs; CWE number where no rule id was confirmed |
+| SQL migrations | squawk (Postgres) |
 | Shell · Angular · test files | ShellCheck · angular-eslint · eslint-plugin-jest/vitest/testing-library, ruff `PT`, `go vet`/staticcheck |
 
 A new rule needs a source from this table, or a new row for its tool. Practices that no tool checks don't belong here.
@@ -98,11 +100,19 @@ Each file is installed with its top rules and a line pointing to its full
 "More rules to follow" list, copied to `.claude/good-practices-full/` (outside
 `.claude/rules`, so it never loads by itself), which Claude opens only when needed.
 In a 162-run benchmark ([details](docs/compact-benchmark.md)) the compact files
-passed the same hidden tests as the full ones (244/246) at 17% less cost
-(USD 0.352 against 0.424 per run), and compact rules together with the
-[ponytail](https://github.com/DietrichGebert/ponytail) plugin passed the most
-(245/246) at USD 0.304. So there is one install, not two; the old `--compact`
-flag is still accepted and changes nothing.
+passed as many hidden tests as the full ones (244/246) at 17% less cost
+(USD 0.352 against 0.424 per run). So there is one install, not two; the old
+`--compact` flag is still accepted and changes nothing.
+
+**What the rules cost and what is proven.** In that benchmark a run with the
+compact rules cost about twice as much as one without any rules (USD 0.352
+against 0.177), and passed 244/246 hidden tests against 241/246. That difference
+is too small to tell from chance (Fisher's exact test, p = 0.45). The tasks were
+small, only Python and TypeScript, and none was about security. A second
+benchmark with four security tasks ([details](docs/security-benchmark.md)) could
+not tell them apart either: every run was safe, with and without the rules, and
+the rules again cost about twice as much. Whether they pay for themselves on
+your code is still open; [`bench/`](bench/README.md) lets you measure it.
 
 | System | Requirement | Where the command goes |
 | --- | --- | --- |
@@ -115,14 +125,14 @@ flag is still accepted and changes nothing.
 
 ```bash
 good-practices --check-update .   # this package, the latest release and this project's rules
-good-practices --update .         # pull the latest release, then refresh this project
+good-practices --update .         # pull the newest version, released or not, then refresh this project
 good-practices --update --user-scope
 good-practices --update --all-projects   # pull, then refresh every project it installed into
 ```
 
-Each install writes the package version to `.claude/rules/good-practices/.version`, so `--check-update` can tell when a project's rules are older than the package. It also compares their content, and this clone with the repository's default branch, so changes that have no release yet show up too. It writes nothing; it needs `git` and network access to read the release tags. `--update` needs a clean `git clone`; if you downloaded a release archive instead, download the new one from [Releases](https://github.com/Rixmerz/good-practices-rules/releases).
+Each install writes the package version to `.claude/rules/good-practices/.version`, so `--check-update` can tell when a project's rules are older than the package. It also compares their content, and this clone with the repository's default branch, so changes that have no release yet show up too. It writes nothing; it needs `git` and network access to read the release tags. `--update` pulls the default branch, so it can bring changes that no release has yet; to stay on a release, check out its tag and don't use `--update`. It needs a clean `git clone`; if you downloaded a release archive instead, download the new one from [Releases](https://github.com/Rixmerz/good-practices-rules/releases).
 
-Each install also records its folder and options in `~/.claude/good-practices-projects`. `--all-projects` reinstalls every one of them with its own options (`--all`, `--user-scope`), and skips folders that are gone or no longer have the rules. Add `--dry-run` to see what it would do.
+Each install also records its folder and options in `~/.claude/good-practices-projects`. When `CLAUDE_CONFIG_DIR` is set, that folder takes the place of `~/.claude` everywhere, as in Claude Code. `--all-projects` reinstalls every one of them with its own options (`--all`, `--user-scope`), and skips folders that are gone or no longer have the rules. Add `--dry-run` to see what it would do.
 
 An install replaces its own files. It keeps their checksums in `.sums`, and when you edited one it says so and copies it to `.claude/good-practices-backup/` first. Keep your own rules in another file, such as `.claude/rules/my-rules.md`: Claude loads it too, and no install touches it.
 
@@ -130,7 +140,7 @@ Every `vX.Y.Z` tag publishes a release by itself (`.github/workflows/release.yml
 
 ## What it installs
 
-It walks the folder recursively (skipping `node_modules`, `.git`, `dist`, `build`, `target`, `.venv`, `vendor`…), collects the file extensions and copies the matching rules into `.claude/rules/good-practices/`:
+It walks the folder recursively (skipping `node_modules`, `.git`, `dist`, `.venv`, `vendor`…; in `bin`, `build`, `out`, `target`, `env` and `obj` it reads only the files git tracks), collects the file extensions and copies the matching rules into `.claude/rules/good-practices/`:
 
 ```text
 my-project/
@@ -143,8 +153,8 @@ my-project/
 │           ├── workflow.md       always loaded
 │           ├── general.md        any code file
 │           ├── java.md           **/*.java
-│           ├── python.md         **/*.py
-│           └── typescript.md     **/*.{ts,tsx,js,jsx,mjs,cjs}
+│           ├── python.md         **/*.{py,pyi}
+│           └── typescript.md     **/*.{ts,tsx,js,jsx,mjs,cjs,...}
 ├── api-java/
 ├── api-python/
 └── web-angular/
@@ -152,24 +162,30 @@ my-project/
 
 | Extensions found | Rules |
 | --- | --- |
-| `ts js mjs cjs` | typescript, typescript-style, typescript-tests, general |
+| `ts js mjs cjs mts cts` | typescript, typescript-style, typescript-tests, general |
 | `tsx jsx` | the above + react |
 | `angular.json` or `*.component.ts` | the above + angular, html, css |
+| `vue svelte astro` | html, css, typescript, typescript-style, general |
 | `java` | java, java-style, java-tests, general |
-| `py` | python, python-tests, general |
+| `py pyi` | python, python-tests, general |
 | `go` | go, general |
 | `kt kts` | kotlin, general |
-| `cs vb csproj` | csharp, csharp-tests, general |
+| `cs vb csproj` · `razor cshtml` | csharp, csharp-tests, general · csharp, html, general |
 | `php` · `rb` · `rs` · `swift` · `scala` | php · ruby · rust · swift · scala, general |
 | `html` · `css scss sass less` · `xml` | html · css · xml |
-| `sh bash zsh` · `sql pks pkb…` · `ps1` | shell · plsql · powershell |
-| `Dockerfile*` | docker |
+| `sh bash zsh`, or a script without an extension (by its first line) | shell, or the rules of its interpreter |
+| `sql` · `pks pkb…`, or `.sql` with Oracle syntax · `ps1` | sql · sql, plsql · powershell |
+| `Dockerfile*`, `Containerfile*` | docker |
 | `tf tfvars hcl` | terraform |
 | `deno.json` · `@fresh/core` or `$fresh/` · `hono` in `deno.json`/`package.json` | deno · fresh, deno, react · hono |
 | `.github/workflows/*.yml`, `action.yml` | github-actions |
-| YAML under `k8s/`, `kubernetes/`, `manifests/`, `charts/`, `helm/`; `kustomization.yaml`, `Chart.yaml` | kubernetes |
+| YAML under `k8s/`, `kubernetes/`, `manifests/`, `charts/`, `helm/`, `overlays/`; `kustomization.yaml`, `Chart.yaml` | kubernetes |
 
 `secrets`, `repo`, `workflow` and `00-how-to` are always installed and always loaded (about 11 KB). Open Claude Code in the folder you installed into, so the rules cover every repo inside it.
+
+## Linter configs
+
+A rule asks Claude; a linter makes sure. `good-practices --linters .` writes a starter config for Python (ruff), Go (golangci-lint v2), Ruby (RuboCop), TypeScript and JavaScript (ESLint), PHP (PHPStan), Java (PMD 7) and Kotlin (detekt), with the checks that match these rules, such as SQL and command injection, unsafe deserialization, dates without a time zone and floating promises. They cover a small part of the rules: matched by hand and by title, about 26 of the 188 marked **critical** in the full lists of those languages (8 of 16 for PHP, 11 of 76 for Python, 2 of 25 for Kotlin). And they catch the common forms, not every one: gosec, for example, misses a concatenated query inside a `return`, PMD does not look for injection at all, and several detekt rules only work when detekt knows the types (its Gradle type resolution tasks, or `--classpath`). The command leaves an existing config alone, installs no linter, and never touches the file again. Run the linter in CI. Other languages have no starter config yet.
 
 ## Organization standards
 
@@ -192,7 +208,7 @@ Claude Code loads a `CLAUDE.md` from every folder above the one it opens, so the
 
 `--user-scope` puts every rule in `~/.claude/rules/good-practices/`. Each language rule still loads only when Claude touches that language. A per-project install makes sense when you want to commit the rules for the whole team. Pick one: with both, Claude loads each rule twice (the installer warns about it).
 
-`deno.md` and `hono.md` match every TypeScript file, because a framework can't be told apart by file name. A per-project install adds them only where the manifest names Deno or Hono; with `--user-scope` they load in every TypeScript project.
+`deno.md` and `hono.md` match every TypeScript file, because a framework can't be told apart by file name. A per-project install adds them only where the manifest names Deno or Hono; with `--user-scope` they load in every TypeScript project, and their first line tells Claude to ignore them when the project is not one of theirs.
 
 ## Updating
 

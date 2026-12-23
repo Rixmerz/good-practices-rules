@@ -1,6 +1,6 @@
 ---
 paths:
-  - "**/*.{ts,tsx,js,jsx,mjs,cjs}"
+  - "**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts,vue,svelte,astro}"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # TypeScript/JavaScript good practices: types, errors, async and security
@@ -59,6 +59,10 @@ paths:
 - Don't read or iterate collections that are always empty, and don't overwrite an element unconditionally.
 
 ## Security
+- **Never build SQL from strings**: no template literal or `+` with a value in it. Bind parameters (`db.query('... WHERE id = $1', [id])`) or use a tagged template that binds (Prisma `$queryRaw`, never `$queryRawUnsafe`) (CodeQL `js/sql-injection`).
+- **Never pass user data to a shell or to code**: `execFile('git', ['log', ref])` instead of `exec` with a string; no `eval`, `new Function` or dynamic `import()` of user input (CodeQL `js/command-line-injection`; CWE-94).
+- **Never write user data into the page as HTML**: `textContent`, not `innerHTML`; sanitize when it must be HTML (CWE-79).
+- Redirect only to known targets, and don't merge untrusted objects into others: block `__proto__` and `constructor` (CodeQL `js/server-side-unvalidated-url-redirection`, `js/prototype-pollution-utility`).
 - Never feed user data into NoSQL queries, mass assignment to the database, HTML responses, regexes, CORS headers or client-side request URLs.
 - Open external links with `rel="noopener noreferrer"`.
 - Hide the framework version, e.g. `app.disable('x-powered-by')` in Express.

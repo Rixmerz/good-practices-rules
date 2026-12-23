@@ -1,6 +1,6 @@
 ---
 paths:
-  - "**/*.py"
+  - "**/*.{py,pyi}"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # Python good practices: FastAPI, async and security
@@ -44,6 +44,10 @@ paths:
 - Functions are `snake_case`: `^[a-z_][a-z0-9_]*$`.
 
 ## Security
+- **Never build SQL from strings**: no f-string, `%`, `+` or `.format()` with a value in it. Bind parameters: `session.execute(text("... WHERE id = :id"), {"id": id})`. For a column or table name, pick it from a fixed set (ruff `S608`).
+- **Never pass user data to a shell or to code**: `subprocess.run(["git", "log", ref])` with a list and no `shell=True`; no `os.system`, `eval` or `exec` (ruff `S602`, `S605`, `S102`, `S307`).
+- **Never load untrusted data with `pickle`, `marshal`, `torch.load` or `yaml.load`**; use JSON or `yaml.safe_load` (ruff `S301`, `S302`, `S506`).
+- Parse untrusted XML with `defusedxml` (ruff `S314`), and extract archives with `tar.extractall(path, filter="data")` (ruff `S202`).
 - Never build file paths from user data; normalize the path and verify it stays inside the base directory.
 - Never pass `verify=False` to requests/httpx. Use TLS 1.2+.
 - Use `tempfile.mkstemp()`/`tempfile.TemporaryDirectory()`, not fixed paths in `/tmp`.

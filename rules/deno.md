@@ -2,12 +2,12 @@
 paths:
   - "**/deno.json"
   - "**/deno.jsonc"
-  - "**/*.{ts,tsx}"
+  - "**/*.{ts,tsx,mts}"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # Good practices: Deno
 
-Installed only in projects that have a `deno.json`; these rules apply to its TypeScript files.
+Only for Deno: a `deno.json` or `deno.jsonc` is in a folder above the file. In a Node.js or browser project ignore this file.
 
 ## Top rules
 - **Pin every dependency to a version** in the `imports` map of `deno.json` (`"@std/assert": "jsr:@std/assert@^1"`) and import by the bare name; never write `jsr:`/`npm:` specifiers without a version (no-unversioned-import) or full URLs scattered through the code (no-external-import).

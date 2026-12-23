@@ -1,11 +1,11 @@
 ---
 paths:
-  - "**/*.{ts,tsx,js,mjs}"
+  - "**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # Good practices: Hono 4.x
 
-Installed only in projects that depend on Hono; these rules apply to its TypeScript files.
+Only for files that import from `hono`, or that a Hono app mounts. Ignore this file everywhere else.
 
 ## Top rules
 - **Validate every request body before reading it**: put `zValidator("json", schema)` (or the project's json/form validator) in the chain of every POST, PUT and PATCH and read with `c.req.valid("json")`, never `c.req.json()`/`parseBody()` raw (V001); only call `c.req.valid(x)` for a target that has a validator (V003).

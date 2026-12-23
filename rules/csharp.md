@@ -3,6 +3,7 @@ paths:
   - "**/*.cs"
   - "**/*.csproj"
   - "**/*.vb"
+  - "**/*.{razor,cshtml}"
   - "**/*.vbproj"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
@@ -44,6 +45,7 @@ paths:
 - Keep secrets, connection-string passwords and JWT keys in user-secrets, environment variables or a vault, never in code or `appsettings.json`.
 
 ## Security
+- Never pass user data to a shell: fill `ProcessStartInfo.ArgumentList`, not a built `Arguments` string (CWE-78).
 - Use TLS 1.2+; never force SSL3/TLS 1.0 through `ServicePointManager.SecurityProtocol`.
 - Never deserialize untrusted data with `BinaryFormatter` or an unrestricted type binder; restrict the allowed types.
 - Use `RandomNumberGenerator`, not `Random`, for tokens and keys.

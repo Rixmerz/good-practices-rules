@@ -3,6 +3,8 @@ paths:
   - "**/*.rb"
   - "**/*.rake"
   - "**/Gemfile"
+  - "**/*.gemspec"
+  - "**/Rakefile"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # Ruby good practices: correctness and security
@@ -24,6 +26,13 @@ paths:
 - Extract string literals repeated several times into constants.
 - `snake_case` methods and parameters, `CamelCase` classes and modules.
 - Don't hard-code IP addresses; read them from configuration.
+
+## Security
+- **Never interpolate values into SQL**: `where("name = ?", name)` or `where(name: name)`, not `where("name = '#{name}'")`; the same for `order`, `pluck` and `find_by_sql` (Brakeman SQL Injection).
+- **Never pass user data to a shell or to code**: `system("git", "log", ref)` with separate arguments, no backticks; no `eval`, no `send` or `constantize` on user input (Brakeman Command Injection, Dangerous Send, Remote Code Execution; RuboCop `Security/Eval`).
+- Don't `Marshal.load` untrusted data, and use `YAML.safe_load` (RuboCop `Security/MarshalLoad`, `Security/YAMLLoad`).
+- List the permitted parameters, never `permit!` (Brakeman Mass Assignment). Don't call `html_safe` or `raw` on user data (Brakeman Cross-Site Scripting).
+- Redirect only to known targets (Brakeman Redirect), and open URLs with `URI.open`, never `Kernel#open` (RuboCop `Security/Open`).
 
 
 ## More rules to follow

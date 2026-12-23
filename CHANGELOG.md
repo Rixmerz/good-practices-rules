@@ -6,6 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `sql.md`: rules for SQL of any engine and for migrations. `.sql` files no longer get Oracle's PL/SQL rules unless they use Oracle syntax; `plsql.md` keeps the package files.
+- Security in the part of each file that loads: SQL and command injection in Python, TypeScript/JavaScript, Go, Kotlin, Ruby, Rust, Scala, Swift, PHP, C#, PowerShell and PL/SQL, with unsafe deserialization, paths, HTML output and redirects where they apply. `general.md` adds authorization on every request and object.
+- `powershell.md` and `xml.md` installed no rule at all, only a pointer; they and `plsql.md` now start with the rules that matter most.
+- Vue, Svelte, Astro and Razor files, `.mts`/`.cts`, `.pyi`, `Containerfile`, kustomize overlays, `Rakefile`, `*.gemspec` and every `*.sbt` are detected and load their rules. Scripts without an extension are detected by their first line.
+- `00-how-to.md`: a file written by a shell command does not load its rules, so read them first; open the full list when reviewing or when the request is about security.
+- `--linters`: starter configs for ruff, golangci-lint, RuboCop, ESLint, PHPStan, PMD and detekt with the checks that match the rules, where a project has none.
+- `bench/`: a benchmark anyone can run, with tasks that need security nobody asks for. It records which rules loaded. First result, in `docs/security-benchmark.md`: no difference with or without the rules, at about twice the cost; none with or without the hooks of hook-n-hooks either.
+- Tests: every rule file is well formed, every name the installer uses exists, and the names Relay depends on stay. CI has time limits, and a release runs the tests first.
+
+### Changed
+
+- README and `docs/compact-benchmark.md` say what the benchmark shows and what it does not: against no rules the gain is within chance (p = 0.45) and the cost is about double.
+- `fresh.md`, `deno.md`, `hono.md` and `react.md` say when they don't apply. `fresh.md` no longer loads for `main.ts`, `dev.ts` and `vite.config.ts`.
+- `--update` is described as what it does: it pulls the newest commit, released or not.
+
+### Fixed
+
+- The pointer to a full list was an absolute path of the machine that installed it, useless to anyone else once committed. It is now relative to `.claude`.
+- `CLAUDE_CONFIG_DIR` is honoured for `--user-scope` and the list of installs.
+- Projects whose code is only under `bin/`, `build/` or a similar folder were "nothing recognizable". Files that git tracks there now count.
+- Installing a project dropped from the list of installs any other whose path ended the same.
+- The full list of a rule that the package dropped stayed in `.claude/good-practices-full/`; it now goes to the backup.
+- The `--user-scope` warning about project copies broke paths with spaces.
+
 ## [0.14.0] - 2026-12-22
 
 ### Added
@@ -200,10 +226,24 @@ All notable changes to this project are documented here. The format follows
 - `install.sh --install-cmd`: puts a `good-practices` command on the PATH (macOS/Linux, Windows via Git Bash).
 - Safe updates: replaces its own files in place, backs up foreign ones, retires files a newer version drops.
 
+[Unreleased]: https://github.com/Rixmerz/good-practices-rules/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.14.0
+[0.13.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.13.0
+[0.12.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.12.0
+[0.11.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.11.0
+[0.10.1]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.10.1
+[0.10.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.10.0
+[0.9.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.9.0
+[0.8.1]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.8.1
+[0.8.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.8.0
+[0.7.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.7.0
 [0.6.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.3.0
+[0.2.4]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.2.4
+[0.2.3]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.2.3
+[0.2.2]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.2.2
 [0.2.1]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.2.0
 [0.1.1]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.1.1

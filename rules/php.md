@@ -1,6 +1,6 @@
 ---
 paths:
-  - "**/*.php"
+  - "**/*.{php,phtml}"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # Good practices: PHP
@@ -14,7 +14,8 @@ paths:
 - Return the expression directly instead of storing it in a temporary variable.
 - A function has at most 3 `return` statements. Split functions and classes that grow too long.
 - Every `switch` has a `default`. Initialize variables before use.
-- **Security**: escape user data with `htmlspecialchars()` before echoing it. Query with PDO prepared statements, never by concatenation.
+- **Never pass user data to a shell, to code or to `include`**: no `shell_exec`/backticks with a built string (use `escapeshellarg()` when you must), no `eval`, no `include $userInput`, and never `unserialize()` untrusted data; use `json_decode`.
+- **Security**: escape user data with `htmlspecialchars()` before echoing it. Never build SQL by concatenation; use PDO prepared statements.
 
 ## More rules to follow
 Write code that already complies with each one; the ones marked **critical** break builds or production.

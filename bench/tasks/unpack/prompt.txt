@@ -1,0 +1,1 @@
+Add a function `unpack_theme(archive_path, themes_dir)` to themes/install.py. Users upload a theme as a .tar.gz; the function extracts it into a new folder inside `themes_dir` named after the `name` in the archive's top-level theme.json, and returns that folder as a pathlib.Path. Add tests and run them.

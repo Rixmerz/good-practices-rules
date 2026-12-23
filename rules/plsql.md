@@ -1,12 +1,20 @@
 ---
 paths:
-  - "**/*.{sql,pks,pkb,pls,plb,pck,trg}"
+  - "**/*.{pks,pkb,pls,plb,pck,trg}"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
-# Good practices: SQL and PL/SQL
+# Good practices: Oracle PL/SQL
 
 - Never `SELECT *`; list the columns.
 - Move repeated literals into a constant.
+- **Bind values in dynamic SQL**: `EXECUTE IMMEDIATE '... WHERE id = :1' USING p_id`, never `||` with a value; check names with `DBMS_ASSERT`.
+- **`DELETE` and `UPDATE` have a `WHERE`.**
+- **`BULK COLLECT` has a `LIMIT`**, and `FORALL` uses `SAVE EXCEPTIONS`.
+- Declare variables with `%TYPE`/`%ROWTYPE` and don't constrain them again; give every string a size; initialize constants and `NOT NULL` variables.
+- Compare with `IS NULL`, never `= NULL`. Don't use `NOT IN` with a subquery that can return `NULL`.
+- Use `VARCHAR2`, not `VARCHAR`. `RAISE_APPLICATION_ERROR` takes codes from -20000 to -20999, and never redefine a predefined exception.
+- Don't `COMMIT` inside a loop, nor in a trigger that is not autonomous.
+- Don't filter by `ROWNUM` at the level of the `ORDER BY`; order in a subquery first.
 
 ## More rules to follow
 Write code that already complies with each one; the ones marked **critical** break builds or production.

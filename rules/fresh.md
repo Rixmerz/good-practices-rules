@@ -3,13 +3,12 @@ paths:
   - "**/routes/**/*.{ts,tsx}"
   - "**/islands/**/*.{ts,tsx}"
   - "**/components/**/*.{ts,tsx}"
-  - "**/main.ts"
-  - "**/dev.ts"
   - "**/fresh.config.ts"
-  - "**/vite.config.ts"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # Good practices: Deno Fresh (1.x and 2.x)
+
+Only for Fresh: the nearest `deno.json` names `@fresh/core` or `$fresh/`. In any other project (Next.js, Remix, Astro and others also have `routes/` or `islands/`) ignore this file.
 
 ## Top rules
 - **Export a route middleware as `handler`, never `handlers`**: a misnamed export is silently ignored (fresh-handler-export).
