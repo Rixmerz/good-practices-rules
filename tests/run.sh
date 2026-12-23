@@ -23,6 +23,8 @@ ko() {
 # check NAME OUTPUT PATTERN: OUTPUT must match the extended regex PATTERN.
 check() { if grep -Eq -- "$3" <<<"$2"; then ok "$1"; else ko "$1" "$2"; fi; }
 project() { local d="$WORK/$1"; mkdir -p "$d"; shift; local f; for f in "$@"; do mkdir -p "$d/$(dirname "$f")"; touch "$d/$f"; done; echo "$d"; }
+# Every name in a folder, hidden ones included, in a fixed order.
+names() { (cd "$1" && find . -mindepth 1 -maxdepth 1 | sed 's|^\./||' | LC_ALL=C sort | tr '\n' ' '); }
 rules() {
   local f
   for f in "$1"/.claude/rules/good-practices/*; do
@@ -247,9 +249,9 @@ unset CLAUDE_CONFIG_DIR
 # --linters: a config only where the project has none.
 p="$(project lint a.py b.go c.rb pyproject.toml .golangci.yaml)"
 bash "$INSTALL" --linters --dry-run "$p" >/dev/null
-check "--linters --dry-run writes nothing" "$(ls -A "$p" | tr '\n' ' ')" "^.golangci.yaml a.py b.go c.rb pyproject.toml \$"
+check "--linters --dry-run writes nothing" "$(names "$p")" "^.golangci.yaml a.py b.go c.rb pyproject.toml \$"
 out="$(bash "$INSTALL" --linters "$p")"
-check "--linters adds the missing configs" "$(ls -A "$p" | tr '\n' ' ')" "^.golangci.yaml .rubocop.yml a.py b.go c.rb pyproject.toml ruff.toml \$"
+check "--linters adds the missing configs" "$(names "$p")" "^.golangci.yaml .rubocop.yml a.py b.go c.rb pyproject.toml ruff.toml \$"
 check "--linters leaves an existing config" "$out" "= .golangci.yaml is yours"
 echo "mine" >"$p/ruff.toml"
 bash "$INSTALL" --linters "$p" >/dev/null
