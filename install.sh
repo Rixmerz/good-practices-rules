@@ -36,8 +36,8 @@
 #   --all-projects reinstall every project (and ~/.claude) this package installed into, with the
 #                  options each was installed with. Each install records itself in
 #                  ~/.claude/good-practices-projects; folders that are gone or have no rules are skipped.
-#   --linters      write a config for ruff, golangci-lint, RuboCop and ESLint into <path>, for each of Python, Go,
-#                  Ruby and TypeScript/JavaScript found there, with the checks that match these rules. A rule asks; a linter makes sure.
+#   --linters      write a starter config into <path> for each of Python (ruff), Go (golangci-lint), Ruby (RuboCop),
+#                  TypeScript/JavaScript (ESLint), PHP (PHPStan), Java (PMD) and Kotlin (detekt) found there, with the checks that match these rules. A rule asks; a linter makes sure.
 #                  Leaves an existing config as is. Installs no linter and no rule.
 #   --org <name>   write an empty organization standards block into <path>/CLAUDE.md, where <path> is
 #                  the folder that holds the organization's repositories (not a repository itself, so
@@ -668,10 +668,23 @@ install_linters() {
       .eslintrc.yaml biome.json biome.jsonc deno.json deno.jsonc
     echo "    ESLint needs: npm install --save-dev eslint typescript typescript-eslint"
   fi
+  if [[ "$tokens" == *" php "* ]]; then
+    any=1
+    put_linter phpstan.neon phpstan.neon phpstan.neon.dist phpstan.dist.neon psalm.xml psalm.xml.dist
+    echo "    PHPStan needs: composer require --dev phpstan/phpstan phpstan/phpstan-strict-rules spaze/phpstan-disallowed-calls"
+  fi
+  if [[ "$tokens" == *" java "* ]]; then
+    any=1
+    put_linter pmd.xml pmd.xml ruleset.xml pmd-ruleset.xml config/pmd/ruleset.xml checkstyle.xml config/checkstyle/checkstyle.xml
+  fi
+  if [[ "$tokens" == *" kt "* ]]; then # not kts: a Java project may build with it
+    any=1
+    put_linter detekt.yml detekt.yml .detekt.yml detekt.yaml config/detekt/detekt.yml config/detekt.yml
+  fi
   if [[ $any -eq 1 ]]; then
     echo "    Run the linter in CI: these files are yours, and no later install changes them."
   else
-    echo "    No Python, Go, Ruby, TypeScript or JavaScript here; there is no starter config for other languages."
+    echo "    Nothing here has a starter config: they exist for Python, Go, Ruby, TypeScript, JavaScript, PHP, Java and Kotlin."
   fi
 }
 

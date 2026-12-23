@@ -185,7 +185,7 @@ my-project/
 
 ## Linter configs
 
-A rule asks Claude; a linter makes sure. For Python, Go, Ruby and TypeScript/JavaScript, `good-practices --linters .` writes a starter config for ruff, golangci-lint (v2), RuboCop or ESLint with the checks that match these rules, such as SQL and command injection, unsafe deserialization, dates without a time zone and floating promises. They catch the common forms, not every one: gosec, for example, misses a concatenated query inside a `return`. The command leaves an existing config alone, installs no linter, and never touches the file again. Run the linter in CI. Other languages have no starter config yet.
+A rule asks Claude; a linter makes sure. `good-practices --linters .` writes a starter config for Python (ruff), Go (golangci-lint v2), Ruby (RuboCop), TypeScript and JavaScript (ESLint), PHP (PHPStan), Java (PMD 7) and Kotlin (detekt), with the checks that match these rules, such as SQL and command injection, unsafe deserialization, dates without a time zone and floating promises. They catch the common forms, not every one: gosec, for example, misses a concatenated query inside a `return`, PMD does not look for injection at all, and several detekt rules only work when detekt knows the types (its Gradle type resolution tasks, or `--classpath`). The command leaves an existing config alone, installs no linter, and never touches the file again. Run the linter in CI. Other languages have no starter config yet.
 
 ## Organization standards
 

@@ -1,0 +1,29 @@
+# From good-practices-rules: what kotlin.md asks for and detekt can check. Yours to edit.
+# On top of detekt's defaults: detekt --build-upon-default-config --config detekt.yml
+# (buildUponDefaultConfig = true in Gradle).
+coroutines:
+  GlobalCoroutineUsage:
+    active: true
+  InjectDispatcher:
+    active: true
+  RedundantSuspendModifier:
+    active: true
+  SuspendFunWithFlowReturnType:
+    active: true
+exceptions:
+  ReturnFromFinally:
+    active: true
+  TooGenericExceptionThrown:
+    active: true
+potential-bugs:
+  EqualsWithHashCodeExist:
+    active: true
+  UnsafeCallOnNullableType:
+    active: true
+style:
+  UnusedParameter:
+    active: true
+  UnusedPrivateProperty:
+    active: true
+  VarCouldBeVal:
+    active: true

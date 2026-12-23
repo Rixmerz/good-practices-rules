@@ -258,10 +258,13 @@ bash "$INSTALL" --linters "$p" >/dev/null
 check "--linters never overwrites" "$(cat "$p/ruff.toml")" "^mine\$"
 rm "$p/ruff.toml"; echo '[tool.ruff.lint]' >"$p/pyproject.toml"
 check "--linters sees ruff in pyproject.toml" "$(bash "$INSTALL" --linters "$p")" "= pyproject.toml is yours"
-check "--linters says when it has nothing" "$(bash "$INSTALL" --linters "$(project lint-none a.java)")" "no starter config"
+check "--linters says when it has nothing" "$(bash "$INSTALL" --linters "$(project lint-none a.scala)")" "Nothing here has a starter config"
 
 p="$(project lint-ts src/a.tsx)"
 check "--linters covers TypeScript" "$(bash "$INSTALL" --linters "$p")" "\\+ eslint.config.mjs"
+p="$(project lint-jvm A.java b.kt c.php)"
+bash "$INSTALL" --linters "$p" >/dev/null
+check "--linters covers PHP, Java and Kotlin" "$(names "$p")" "^A.java b.kt c.php detekt.yml phpstan.neon pmd.xml \$"
 p="$(project lint-deno a.ts deno.json)"
 check "--linters leaves deno lint to Deno" "$(bash "$INSTALL" --linters "$p")" "= deno.json is yours"
 

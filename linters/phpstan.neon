@@ -1,0 +1,36 @@
+# From good-practices-rules: what php.md asks for and PHPStan can check. Yours to edit.
+# Needs: composer require --dev phpstan/phpstan phpstan/phpstan-strict-rules spaze/phpstan-disallowed-calls
+includes:
+	- vendor/phpstan/phpstan-strict-rules/rules.neon
+	- vendor/spaze/phpstan-disallowed-calls/extension.neon
+	- vendor/spaze/phpstan-disallowed-calls/disallowed-execution-calls.neon
+
+parameters:
+	level: 5
+	paths:
+		- .
+	excludePaths:
+		- vendor (?)
+		- node_modules (?)
+	strictRules:
+		allRules: false
+		disallowedLooseComparison: true
+		disallowedBacktick: true
+		noVariableVariables: true
+	disallowedFunctionCalls:
+		-
+			function: 'eval()'
+			message: 'it runs text as code'
+		-
+			function: 'extract()'
+			message: 'it turns data into variables'
+		-
+			function: 'unserialize()'
+			message: 'use json_decode() for data from outside'
+		-
+			function: 'mysqli_query()'
+			message: 'use a prepared statement'
+	disallowedMethodCalls:
+		-
+			method: 'mysqli::query()'
+			message: 'use a prepared statement'
