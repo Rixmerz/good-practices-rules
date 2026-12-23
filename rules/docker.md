@@ -1,8 +1,9 @@
 ---
 paths:
-  - "**/Dockerfile"
-  - "**/Dockerfile.*"
+  - "**/Dockerfile*"
+  - "**/Containerfile*"
   - "**/*.dockerfile"
+  - "**/*.Dockerfile"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # Good practices: Dockerfile
@@ -13,6 +14,8 @@ paths:
 - Require the lockfile when installing: `npm ci`, never `npm install`, and `pip install --require-hashes -r requirements.txt`.
 - Pin a specific image tag, never `latest` or no tag, e.g. `node:22.11-alpine`.
 - **Don't run the container as root**: add `USER` with an unprivileged user.
+- **Never put a secret in `ARG` or `ENV`**; both stay in the image. Use `RUN --mount=type=secret`.
+- Verify what you download before running it: a checksum or a signature, never `curl ... | sh`.
 - Don't `COPY . .` the whole context without a `.dockerignore` that excludes `.env`, `.git` and keys.
 - Merge consecutive `RUN` instructions with `&&`. Split long `RUN` lines with `\` and sort package lists alphabetically.
 

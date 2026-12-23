@@ -2,7 +2,7 @@
 paths:
   - "**/*.scala"
   - "**/*.sc"
-  - "**/build.sbt"
+  - "**/*.sbt"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # Scala good practices
@@ -18,6 +18,11 @@ paths:
 - Remove unused private methods, local variables and parameters.
 - Don't write redundant boolean literals (`x == true`) or inverted checks (`!(a == b)`).
 - Extract string literals repeated several times into constants; don't hard-code IP addresses.
+
+## Security
+- **Never build SQL from strings**: use the interpolators that bind (`sql"... where id = $id"` in Slick, Doobie or Anorm), never `#$id`, `+` or `s"..."` (Find Security Bugs `SCALA_SQL_INJECTION_SLICK`, `SCALA_SQL_INJECTION_ANORM`).
+- **Never pass user data to a shell**: `Seq("git", "log", ref).!`, not `s"git log $ref".!` (Find Security Bugs `SCALA_COMMAND_INJECTION`).
+- Keep file paths built from user data inside their base folder (Find Security Bugs `SCALA_PATH_TRAVERSAL_IN`), and escape what a template prints: no `Html(userInput)` (`SCALA_XSS_TWIRL`).
 
 
 ## More rules to follow

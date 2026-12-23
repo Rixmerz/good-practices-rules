@@ -5,17 +5,18 @@
 #        install.sh --user-scope [--dry-run]           install every rule into ~/.claude, for all projects
 #        install.sh --install-cmd                   put the `good-practices` command on the PATH
 #        install.sh --check-update [path]           compare this package, the latest release and <path>'s rules
-#        install.sh --update [install options]      pull the latest release, then install as usual
-#        install.sh --update --all-projects         pull the latest release, then refresh every install
+#        install.sh --update [install options]      pull the newest version, then install as usual
+#        install.sh --update --all-projects         pull the newest version, then refresh every install
 #        install.sh --org <name> <path>             start the organization standards block in <path>/CLAUDE.md
 #
 #   macOS/Linux: bash. Windows: Git Bash (ships with Git for Windows, which Claude Code also uses).
 #
-#   Walks <path> recursively (skipping node_modules, .git, dist, build, target, venv...) and collects
-#   the file extensions. If <path> holds several repos, it installs the rules for all of them.
+#   Walks <path> recursively (skipping node_modules, .git, dist, venv...; of bin, build, target and the
+#   like it reads only the files git tracks) and collects the file extensions. If <path> holds several
+#   repos, it installs the rules for all of them.
 #   Writes <path>/.claude/rules/good-practices/*.md with each file's top rules and a pointer to its
 #   full list, copied to <path>/.claude/good-practices-full/ so the pointer works even if this package
-#   moves (docs/compact-benchmark.md: same quality, 17% less cost). Each rule
+#   moves (docs/compact-benchmark.md: 17% less cost, no quality loss seen). Each rule
 #   loads by itself when Claude touches a file in its language. Never deletes anything: adds what is
 #   missing, updates its own files, backs up foreign ones and any you edited first, and moves its own files that a
 #   newer version no longer ships into the backup.
@@ -28,8 +29,9 @@
 #                  (~/bin on Windows), or in $GOOD_PRACTICES_BIN. Run it again if you move this folder.
 #   --check-update show this package's version, the latest release on GitHub, and the version of the
 #                  rules installed in <path> (or ~/.claude with --user-scope). Writes nothing.
-#   --update       fast-forward this clone to the latest release (git pull), then run the install with
-#                  the other options: `good-practices --update .` updates the package and this project.
+#   --update       fast-forward this clone to its newest commit (git pull, so it can include changes that
+#                  are not in a release yet), then run the install with the other options:
+#                  `good-practices --update .` updates the package and this project.
 #   --all-projects reinstall every project (and ~/.claude) this package installed into, with the
 #                  options each was installed with. Each install records itself in
 #                  ~/.claude/good-practices-projects; folders that are gone or have no rules are skipped.
@@ -38,22 +40,26 @@
 #                  the block is never committed). Claude adds each organization-wide requirement there
 #                  when a check fails for a reason no repository states. Leaves an existing block as is.
 #   --version      print this package's version
+#
+#   ~/.claude means $CLAUDE_CONFIG_DIR when that is set, as in Claude Code itself.
 set -euo pipefail
 
 PKG="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly PKG
 readonly MARK="Installed by good-practices-rules"
-readonly DEST_REL=".claude/rules/good-practices"
-readonly FULL_REL=".claude/good-practices-full"
+# Below a .claude folder: a project's, or the user's own.
+readonly DEST_SUB="rules/good-practices"
+readonly FULL_SUB="good-practices-full"
 readonly ORG_OPEN="<!-- good-practices:org-standards"
 readonly ORG_CLOSE="<!-- /good-practices:org-standards -->"
 readonly VERSION_FILE=".version"
 readonly SUMS_FILE=".sums"
-readonly REGISTRY="$HOME/.claude/good-practices-projects"
 readonly REPO_URL="https://github.com/Rixmerz/good-practices-rules.git"
-readonly PRUNE_DIRS=".git node_modules bower_components .venv venv env __pycache__ .pytest_cache .mypy_cache
-.tox site-packages dist build out target bin obj .gradle .angular .next .nuxt .svelte-kit coverage vendor
+readonly PRUNE_DIRS=".git node_modules bower_components .venv venv __pycache__ .pytest_cache .mypy_cache
+.tox site-packages dist .gradle .angular .next .nuxt .svelte-kit coverage vendor
 .idea .vscode .terraform .claude"
+# Build output in most projects, but source in some: only the files git tracks in them count.
+readonly MAYBE_OUTPUT_DIRS="env build out target bin obj"
 
 DRY=0
 ALL=0
@@ -88,6 +94,39 @@ is_windows() {
     MINGW*|MSYS*|CYGWIN*) return 0 ;;
     *) return 1 ;;
   esac
+}
+
+# The user's Claude Code folder: $CLAUDE_CONFIG_DIR, or ~/.claude.
+user_claude_dir() {
+  local dir="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+  if is_windows; then dir="$(cygpath -u "$dir")"; fi
+  dir="${dir%/}"
+  [[ "$dir" == /* ]] || dir="$PWD/$dir"
+  echo "$dir"
+}
+USER_CLAUDE="$(user_claude_dir)"
+readonly USER_CLAUDE
+readonly REGISTRY="$USER_CLAUDE/good-practices-projects"
+# The .claude folder this run installs into; main() sets it.
+BASE=""
+
+# Shorten a path below the home folder to ~/...
+tilde() {
+  local home="~" # not expanded: it is printed
+  case "$1" in
+    "$HOME"/*) echo "$home/${1#"$HOME"/}" ;;
+    *) echo "$1" ;;
+  esac
+}
+
+# Where a compact rule says its full list is. A project's rules may be committed, so they name no folder of
+# this machine.
+full_pointer() {
+  if [[ $USER_SCOPE -eq 1 ]]; then
+    tilde "$BASE/$FULL_SUB/$1.md"
+  else
+    echo ".claude/$FULL_SUB/$1.md (in the .claude folder that holds this file)"
+  fi
 }
 
 # Put `good-practices` on the PATH: a wrapper that calls this install.sh (not a symlink, which Git Bash
@@ -175,9 +214,9 @@ check_content() {
     grep -qs "$MARK" "$file" || continue
     name="$(basename "$file")"
     src="$PKG/rules/$name"
-    full="$TARGET/$FULL_REL/$name"
+    full="$BASE/$FULL_SUB/$name"
     if [[ -f "$src" ]]; then
-      compact_rule "$src" "$full" >"$tmp"
+      compact_rule "$src" "$(full_pointer "${name%.md}")" >"$tmp"
       if cmp -s "$tmp" "$file"; then
         if grep -q '^## More rules to follow' "$src" && ! cmp -s "$src" "$full"; then stale="$stale $name"; fi
         continue
@@ -214,10 +253,10 @@ check_update() {
     echo "==> latest  : $latest, up to date"
   fi
   if [[ "$TARGET" == "$PKG" ]]; then
-    echo "==> project : this is the package folder; pass a project path, or --user-scope for ~/.claude"
+    echo "==> project : this is the package folder; pass a project path, or --user-scope for $(tilde "$USER_CLAUDE")"
     return 0
   fi
-  dest="$TARGET/$DEST_REL"
+  dest="$BASE/$DEST_SUB"
   if [[ -f "$dest/$VERSION_FILE" ]]; then
     installed="$(tr -d '[:space:]' <"$dest/$VERSION_FILE")"
     if is_newer "$installed" "$ver"; then
@@ -234,6 +273,14 @@ check_update() {
   return 0
 }
 
+# Older versions kept the registry in ~/.claude even when CLAUDE_CONFIG_DIR was set. Take its projects over.
+adopt_registry() {
+  local old="$HOME/.claude/good-practices-projects"
+  [[ "$old" != "$REGISTRY" && -f "$old" && ! -f "$REGISTRY" && $DRY -eq 0 ]] || return 0
+  mkdir -p "$(dirname "$REGISTRY")"
+  awk -F'\t' '$2 != "--user-scope"' "$old" >"$REGISTRY"
+}
+
 # Record a finished install in the registry, one "path<TAB>options" line per target, for --all-projects.
 register_target() {
   local opts=""
@@ -243,19 +290,27 @@ register_target() {
     opts="--all"
   fi
   mkdir -p "$(dirname "$REGISTRY")"
+  adopt_registry
   local tmp="$REGISTRY.tmp.$$"
-  { grep -v -F "$TARGET"$'\t' "$REGISTRY" 2>/dev/null || true; printf '%s\t%s\n' "$TARGET" "$opts"; } >"$tmp"
+  {
+    # Compare the whole path: another project's may end with this one.
+    [[ ! -f "$REGISTRY" ]] || GP_TARGET="$TARGET" awk -F'\t' '$1 != ENVIRON["GP_TARGET"]' "$REGISTRY"
+    printf '%s\t%s\n' "$TARGET" "$opts"
+  } >"$tmp"
   mv "$tmp" "$REGISTRY"
 }
 
 # Reinstall every registered target with the options it was installed with.
 refresh_all() {
+  adopt_registry
   [[ -s "$REGISTRY" ]] || { echo "==> no installs recorded in $REGISTRY yet; install a project first"; return 0; }
-  local path opts done_n=0 skipped=0 failed=0
+  local path opts base done_n=0 skipped=0 failed=0
   local args
   while IFS=$'\t' read -r path opts; do
     [[ -n "$path" ]] || continue
-    if ! grep -qs "$MARK" "$path/$DEST_REL/00-how-to.md"; then
+    base="$path/.claude"
+    [[ "$opts" != "--user-scope" ]] || base="$USER_CLAUDE"
+    if ! grep -qs "$MARK" "$base/$DEST_SUB/00-how-to.md"; then
       echo "==> skip   : $path (no rules installed there any more)"
       skipped=$((skipped + 1))
       continue
@@ -269,7 +324,7 @@ refresh_all() {
       args+=("$path")
     fi
     echo "==> project: $path"
-    if bash "$PKG/install.sh" "${args[@]}" | sed 's/^/    /'; then
+    if bash "$PKG/install.sh" "${args[@]}" </dev/null | sed 's/^/    /'; then
       done_n=$((done_n + 1))
     else
       failed=$((failed + 1))
@@ -299,11 +354,76 @@ scan_tokens() {
   local root="$1"
   local prune=()
   local d
+  local maybe=()
   for d in $PRUNE_DIRS; do
     prune+=(-name "$d" -o)
   done
-  unset 'prune[${#prune[@]}-1]'
-  find "$root" \( -type d \( "${prune[@]}" \) -prune \) -o -type f -print 2>/dev/null |
+  for d in $MAYBE_OUTPUT_DIRS; do
+    maybe+=(-name "$d" -o)
+  done
+  unset 'maybe[${#maybe[@]}-1]'
+  # The folder itself may have one of these names; only those inside it are skipped.
+  prune+=(\( "${maybe[@]}" \) ! -path "$root")
+  {
+    find "$root" \( -type d \( "${prune[@]}" \) -prune \) -o -type f -print 2>/dev/null || true
+    tracked_output "$root" "${maybe[@]}"
+  } | scan_paths
+  scan_frameworks "$root" "${prune[@]}"
+  scan_contents "$root" "${prune[@]}"
+  return 0
+}
+
+# Print the files git tracks inside folders that usually hold build output (a bin/ with scripts).
+tracked_output() {
+  local root="$1"
+  shift
+  local dir file name
+  find "$root" \( -type d \( -name node_modules -o -name .git -o -name .venv -o -name venv -o -name vendor \) -prune \) \
+    -o \( -type d \( "$@" \) ! -path "$root" -print -prune \) 2>/dev/null |
+    while IFS= read -r dir; do
+      git -C "$dir" ls-files -z . 2>/dev/null | tr '\0' '\n' | while IFS= read -r file; do
+        echo "$dir/$file"
+        # A script without an extension is known by its first line.
+        name="${file##*/}"
+        [[ "$name" == *.* || ! -f "$dir/$file" ]] || shebang_token <"$dir/$file"
+      done || true
+    done || true
+}
+
+# Print a file name whose extension stands for the interpreter in the first line of stdin, if it is a script.
+shebang_token() {
+  local first=""
+  IFS= read -r -n 200 first 2>/dev/null || true
+  [[ "$first" == '#!'* ]] || return 0
+  case "$first" in
+    *python*) echo "script.py" ;;
+    *ruby*) echo "script.rb" ;;
+    *node*) echo "script.js" ;;
+    *php*) echo "script.php" ;;
+    *bash*|*zsh*|*ksh*|*/sh|*/sh\ *|*env\ sh*) echo "script.sh" ;;
+  esac
+  return 0
+}
+
+# What only the content of a file tells: scripts without an extension, and Oracle SQL.
+scan_contents() {
+  local root="$1"
+  shift
+  local file
+  find "$root" \( -type d \( "$@" \) -prune \) -o -type f ! -name '*.*' -size -200 -print 2>/dev/null |
+    while IFS= read -r file; do
+      shebang_token <"$file" 2>/dev/null || true
+    done | sed 's/^script\.//' | sort -u
+  # Read to the end instead of grep -q, which would stop find halfway and fail the pipe.
+  if [[ -n "$(find "$root" \( -type d \( "$@" \) -prune \) -o -type f -name '*.sql' \
+    -exec grep -liE 'varchar2|execute immediate|dbms_[a-z]+\.|create or replace (editionable )?package' {} + 2>/dev/null)" ]]; then
+    echo "@oracle"
+  fi
+  return 0
+}
+
+# Turn paths into lowercase extensions and special markers.
+scan_paths() {
     awk -F/ '{
       name = $NF
       if (name ~ /^(Dockerfile|Containerfile)/ || tolower(name) ~ /\.dockerfile$/) print "@docker"
@@ -311,11 +431,11 @@ scan_tokens() {
       if (name ~ /\.component\.ts$/) print "@angular"
       if ($0 ~ /\/\.github\/workflows\/[^\/]+\.ya?ml$/ || name ~ /^action\.ya?ml$/) print "@gha"
       if (name ~ /^kustomization\.ya?ml$/ || name == "Chart.yaml") print "@k8s"
-      if ($0 ~ /\/(k8s|kubernetes|manifests|charts|helm)\/.*\.ya?ml$/) print "@k8s"
+      if ($0 ~ /\/(k8s|kubernetes|manifests|charts|helm|overlays)\/.*\.ya?ml$/) print "@k8s"
       n = split(name, parts, ".")
       if (n > 1 && parts[1] != "") print tolower(parts[n])
+      if (name == "Rakefile" || name == "Gemfile") print "rb"
     }' | sort -u
-  scan_frameworks "$root" "${prune[@]}"
   return 0
 }
 
@@ -352,7 +472,7 @@ rules_for() {
     php) echo "php general" ;;
     kt|kts) echo "kotlin general" ;;
     cs|csproj|vb|vbproj) echo "csharp csharp-tests general" ;;
-    rb|rake) echo "ruby general" ;;
+    rb|rake|gemspec) echo "ruby general" ;;
     rs) echo "rust general" ;;
     swift) echo "swift general" ;;
     scala|sc|sbt) echo "scala general" ;;
@@ -360,9 +480,12 @@ rules_for() {
     jsx|tsx) echo "react typescript typescript-style typescript-tests general" ;;
     html|htm) echo "html" ;;
     css|scss|sass|less) echo "css" ;;
-    xml|xsd|xsl|xslt|wsdl) echo "xml" ;;
+    xml|xsd|xsl|xslt|wsdl|pom) echo "xml" ;;
     sh|bash|zsh|ksh) echo "shell" ;;
-    sql|pks|pkb|pls|plb|pck|trg) echo "plsql" ;;
+    vue|svelte|astro) echo "html css typescript typescript-style general" ;;
+    razor|cshtml) echo "html csharp general" ;;
+    sql) echo "sql" ;;
+    @oracle|pks|pkb|pls|plb|pck|trg) echo "sql plsql" ;;
     ps1|psm1|psd1) echo "powershell" ;;
     @docker) echo "docker" ;;
     @k8s) echo "kubernetes" ;;
@@ -419,16 +542,17 @@ put() {
 # removed rule never sits next to its replacement.
 retire_obsolete() {
   local dir="$1"
+  local backup="$2"
   local file
   for file in "$dir"/*.md; do
     [[ -f "$file" ]] || continue
     [[ ! -f "$PKG/rules/$(basename "$file")" ]] || continue
     grep -q "$MARK" "$file" || continue
-    echo "  - ${file#"$TARGET"/} (no longer in the package; moved to ${BACKUP_DIR#"$TARGET"/})"
+    echo "  - ${file#"$TARGET"/} (no longer in the package; moved to ${backup#"$TARGET"/})"
     OBSOLETE=$((OBSOLETE + 1))
     if [[ $DRY -eq 0 ]]; then
-      mkdir -p "$BACKUP_DIR"
-      mv "$file" "$BACKUP_DIR/"
+      mkdir -p "$backup"
+      mv "$file" "$backup/"
     fi
   done
   return 0
@@ -437,13 +561,13 @@ retire_obsolete() {
 # Print a rule file without its "More rules to follow" section, ending with a pointer to its full copy.
 compact_rule() {
   local src="$1"
-  local full="$2"
+  local pointer="$2"
   local more
   more="$(awk '/^## More rules to follow/{on=1; next} on && /^- /{n++} END{print n+0}' "$src")"
   # Everything before the section, without the blank lines it leaves at the end.
   awk '/^## More rules to follow/{exit} {print}' "$src" | awk 'NF{for(;n>0;n--)print ""; print; next}{n++}'
   if [[ "$more" -gt 0 ]]; then
-    printf '\n%s more rules, by their analyzer title: %s\n' "$more" "$full"
+    printf '\n%s more rules, by their analyzer title: %s\n' "$more" "$pointer"
   fi
 }
 
@@ -522,13 +646,15 @@ main() {
     exit $?
   fi
   if [[ $USER_SCOPE -eq 1 ]]; then
-    [[ $TARGET_SET -eq 0 ]] || die "--user-scope installs into ~/.claude; it takes no path"
+    [[ $TARGET_SET -eq 0 ]] || die "--user-scope installs into $(tilde "$USER_CLAUDE"); it takes no path"
     TARGET="$HOME"
     ALL=1
   fi
   [[ -d "$TARGET" ]] || die "directory not found: $TARGET"
   [[ -d "$PKG/rules" ]] || die "missing $PKG/rules"
   TARGET="$(cd "$TARGET" && pwd)"
+  BASE="$TARGET/.claude"
+  [[ $USER_SCOPE -eq 0 ]] || BASE="$USER_CLAUDE"
   if [[ -n "$ORG" ]]; then
     [[ $USER_SCOPE -eq 0 && $ALL -eq 0 && $CHECK -eq 0 ]] || die "--org takes only a path (and --dry-run)"
     install_org
@@ -539,7 +665,7 @@ main() {
     exit 0
   fi
   [[ "$TARGET" != "$PKG" ]] || die "the target is this package itself"
-  BACKUP_DIR="$TARGET/.claude/good-practices-backup/$(date +%Y%m%d-%H%M%S)"
+  BACKUP_DIR="$BASE/good-practices-backup/$(date +%Y%m%d-%H%M%S)"
 
   local wanted="00-how-to secrets repo workflow"
   local found=""
@@ -562,7 +688,7 @@ main() {
   fi
   wanted="$(echo "$wanted" | tr ' ' '\n' | sed '/^$/d' | sort -u | tr '\n' ' ')"
 
-  echo "==> target : $TARGET/.claude"
+  echo "==> target : $BASE"
   if [[ $USER_SCOPE -eq 1 ]]; then
     echo "==> scope  : global, every project (each rule loads when Claude touches its language)"
   elif [[ $ALL -eq 1 ]]; then
@@ -577,41 +703,42 @@ main() {
   local rule
   for rule in $wanted; do
     [[ -f "$PKG/rules/$rule.md" ]] || die "missing $PKG/rules/$rule.md"
-    compact_rule "$PKG/rules/$rule.md" "$TARGET/$FULL_REL/$rule.md" >"$COMPACT_DIR/$rule.md"
-    put_full "$PKG/rules/$rule.md" "$TARGET/$FULL_REL/$rule.md"
-    put "$COMPACT_DIR/$rule.md" "$TARGET/$DEST_REL/$rule.md"
+    compact_rule "$PKG/rules/$rule.md" "$(full_pointer "$rule")" >"$COMPACT_DIR/$rule.md"
+    put_full "$PKG/rules/$rule.md" "$BASE/$FULL_SUB/$rule.md"
+    put "$COMPACT_DIR/$rule.md" "$BASE/$DEST_SUB/$rule.md"
   done
-  retire_obsolete "$TARGET/$DEST_REL"
+  retire_obsolete "$BASE/$DEST_SUB" "$BACKUP_DIR"
+  retire_obsolete "$BASE/$FULL_SUB" "$BACKUP_DIR/$FULL_SUB"
   if [[ $DRY -eq 0 ]]; then
-    pkg_version >"$TARGET/$DEST_REL/$VERSION_FILE"
+    pkg_version >"$BASE/$DEST_SUB/$VERSION_FILE"
     # shellcheck disable=SC2086 # one argument per rule name; they hold no spaces
-    write_sums "$TARGET/$DEST_REL" $wanted
+    write_sums "$BASE/$DEST_SUB" $wanted
     register_target
   fi
 
   local other
-  other="$(grep -L "$MARK" "$TARGET/$DEST_REL"/*.md 2>/dev/null || true)"
+  other="$(grep -L "$MARK" "$BASE/$DEST_SUB"/*.md 2>/dev/null || true)"
   if [[ -n "$other" ]]; then
-    echo "==> warning: these files in $DEST_REL/ are not from this package and may repeat rules:"
+    echo "==> warning: these files in ${BASE#"$TARGET"/}/$DEST_SUB/ are not from this package and may repeat rules:"
     local line
     while IFS= read -r line; do
       echo "    ${line#"$TARGET"/}"
     done <<<"$other"
   fi
-  if [[ $USER_SCOPE -eq 0 ]] && grep -qs "$MARK" "$HOME/$DEST_REL/00-how-to.md"; then
-    echo "==> warning: the rules are also installed globally (~/$DEST_REL); with both, Claude loads each rule twice."
-    echo "    Keep one. Drop the global install: rm -r ~/$DEST_REL"
-    echo "    or this project's:                rm -r \"$TARGET/$DEST_REL\""
+  if [[ $USER_SCOPE -eq 0 ]] && grep -qs "$MARK" "$USER_CLAUDE/$DEST_SUB/00-how-to.md"; then
+    echo "==> warning: the rules are also installed globally ($(tilde "$USER_CLAUDE/$DEST_SUB")); with both, Claude loads each rule twice."
+    echo "    Keep one. Drop the global install: rm -r \"$USER_CLAUDE/$DEST_SUB\""
+    echo "    or this project's:                rm -r \"$BASE/$DEST_SUB\""
   fi
   if [[ $USER_SCOPE -eq 1 ]]; then
     local dir dups=""
     while IFS= read -r dir; do
       [[ -n "$dir" && "$dir" != "$HOME" ]] || continue
-      grep -qs "$MARK" "$dir/$DEST_REL/00-how-to.md" && dups="$dups $dir"
+      ! grep -qs "$MARK" "$dir/.claude/$DEST_SUB/00-how-to.md" || dups="$dups    $dir/.claude/$DEST_SUB"$'\n'
     done < <({ pwd; cut -f1 "$REGISTRY" 2>/dev/null || true; } | sort -u)
     if [[ -n "$dups" ]]; then
       echo "==> warning: these projects also have the rules installed; with both, Claude loads each rule twice:"
-      for dir in $dups; do echo "    $dir/$DEST_REL"; done
+      printf '%s' "$dups"
       echo "    Keep one: drop the project copy (rm -r <path>) or this global install."
     fi
   fi

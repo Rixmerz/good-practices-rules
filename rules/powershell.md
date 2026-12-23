@@ -5,6 +5,15 @@ paths:
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # Good practices: PowerShell
 
+- **Never use `Invoke-Expression`**, least of all on input; call the command with splatting or `& $exe @arguments`.
+- **Bind SQL values**: `$cmd.Parameters.AddWithValue('@id', $id)` or `Invoke-Sqlcmd -Variable`, never `"... WHERE id = $id"`.
+- **Never send credentials over unencrypted connections**: `https://` and no `-AllowUnencryptedAuthentication`.
+- Take credentials as `[PSCredential]`, never as a plain `[string]$Password`, and don't turn a literal into a secure string with `ConvertTo-SecureString -AsPlainText`.
+- Never use MD5 or SHA-1 for security.
+- Put `$null` on the left: `$null -eq $x`.
+- Functions that change something support `-WhatIf`: `[CmdletBinding(SupportsShouldProcess)]` and `$PSCmdlet.ShouldProcess(...)`.
+- Don't leave a `catch` empty. Write full cmdlet names, not aliases, and approved verbs (PSScriptAnalyzer `PSUseApprovedVerbs`).
+
 ## More rules to follow
 Write code that already complies with each one; the ones marked **critical** break builds or production.
 

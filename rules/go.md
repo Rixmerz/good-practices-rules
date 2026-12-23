@@ -16,6 +16,14 @@ paths:
 - Close what you open with `defer`, right after checking the error: `f, err := os.Open(p); if err != nil {...}; defer f.Close()` (staticcheck SA5001).
 - Don't copy values that contain a `sync.Mutex`; pass pointers (go vet `copylocks`).
 
+## Security
+- **Never build SQL with `fmt.Sprintf` or `+`**: bind parameters, `db.QueryContext(ctx, "... WHERE id = $1", id)` (gosec G201, G202).
+- **Never pass user data to a shell**: `exec.CommandContext(ctx, "git", "log", ref)`, not `sh -c` with a built string (gosec G204).
+- Keep file paths built from user data inside their base folder (`os.Root`, or `filepath.IsLocal`), also when extracting archives (gosec G304, G305).
+- Never set `InsecureSkipVerify: true`, and use TLS 1.2+ (gosec G402). Use `crypto/rand`, not `math/rand`, for tokens (gosec G404).
+- Render HTML with `html/template`, and don't convert user data to `template.HTML` (gosec G203).
+- Give an `http.Server` a `ReadHeaderTimeout` (gosec G112).
+
 ## More rules to follow
 Write code that already complies with each one; the ones marked **critical** break builds or production.
 

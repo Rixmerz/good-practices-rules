@@ -1,6 +1,6 @@
 ---
 paths:
-  - "**/*.{java,kt,kts,ts,tsx,js,jsx,mjs,cjs,py,go,php,cs,vb,rb,rs,swift,scala}"
+  - "**/*.{java,kt,kts,ts,tsx,js,jsx,mjs,cjs,mts,cts,vue,svelte,astro,py,pyi,go,php,cs,vb,razor,cshtml,rb,rake,rs,swift,scala,sc}"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # Good practices: rules shared across languages
@@ -40,6 +40,8 @@ These rules apply in every language; write compliant code up front so the PR doe
 - Use the concise form: `\d` not `[0-9]`, `x+` not `xx*`. Don't repeat a character inside a class, and don't write single-character classes like `[a]`.
 
 ## Cross-language security
+- **Data that comes from outside is never part of a command**: bind it in SQL, pass it as a separate argument to a process, escape it in HTML. Never concatenate or interpolate it (CWE-89, CWE-78, CWE-79; each language file says how).
+- **Check on the server who may do it, on every request**: that the caller is signed in, may do this action, and owns the object whose id it sent. Take the user from the session, never from the request, and filter by it in the query itself (CodeQL `cs/web/missing-function-level-access-control`, `cs/web/insecure-direct-object-reference`; CWE-862, CWE-639).
 - Don't log user-controlled data without stripping `\r` and `\n` first; otherwise attackers can forge log lines.
 - Use `https://`, `wss://` or `sftp://` for external services; never `http://`, `ftp://` or `telnet`.
 - Never hard-code credentials; see `secrets.md`.

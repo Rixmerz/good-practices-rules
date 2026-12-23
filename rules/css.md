@@ -1,6 +1,6 @@
 ---
 paths:
-  - "**/*.{css,scss,sass,less}"
+  - "**/*.{css,scss,sass,less,vue,svelte,astro}"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # Good practices: CSS/SCSS

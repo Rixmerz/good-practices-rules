@@ -5,6 +5,13 @@ paths:
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # Good practices: XML
 
+- Start the file with `<?xml`: nothing before it, not even a blank line or a comment.
+- **Never write a password, a key or a token** in a configuration file (Spring, Mule, `web.xml`, `settings.xml`); reference a property that comes from the environment.
+- Maven: no `system` scope in dependencies.
+- Hibernate: never `hbm2ddl.auto` set to `update` or `create` outside tests; use migrations.
+- Android manifest: set `android:exported` on every component, give receivers and content providers a permission, and disable or restrict `android:allowBackup`.
+- `web.xml`: every filter has its `filter-map`, and default EJB interceptors go in `ejb-jar.xml`.
+
 ## More rules to follow
 Write code that already complies with each one; the ones marked **critical** break builds or production.
 

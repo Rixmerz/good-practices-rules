@@ -29,6 +29,9 @@ paths:
 - Don't use `return`, `break` or `continue` inside `finally`.
 
 ## Security
+- **Never build SQL from string templates**: bind parameters with `PreparedStatement`, Room `:id`, or `rawQuery(sql, arrayOf(id))` (CWE-89).
+- **Never pass user data to a shell**: `ProcessBuilder("git", "log", ref)`, not `sh -c` with a built string (CodeQL `java/command-line-injection`).
+- Don't deserialize untrusted data with `ObjectInputStream` (CWE-502), and keep file paths built from user data inside their base folder (CWE-22).
 - Use `SecureRandom` for anything secret, and AES-GCM (or another secure mode and padding) for encryption; never reuse a GCM/CTR IV.
 - Use TLS 1.2+ and `https://`; never weak SSL/TLS versions or clear-text protocols.
 - Hash passwords with a slow, salted algorithm (bcrypt, PBKDF2, Argon2); never MD5 or SHA-1.

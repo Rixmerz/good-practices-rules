@@ -6,8 +6,10 @@ paths:
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # Good practices: React (also Preact)
 
+Solid, Qwik, Vue and Hono also write JSX. When the nearest `package.json` or `deno.json` has none of `react` and `preact`, only the accessibility and security sections apply.
+
 ## Top rules (critical)
-- **Follow the rules of hooks** (S6440, `react-hooks/rules-of-hooks`): call hooks only at the top level of a component or custom hook, never inside conditions, loops or callbacks.
+- **Follow the rules of hooks** (`react-hooks/rules-of-hooks`): call hooks only at the top level of a component or custom hook, never inside conditions, loops or callbacks.
 - **List every reactive value in effect and memo dependency arrays**; never silence `react-hooks/exhaustive-deps` without a comment.
 - **Give list items a stable, unique `key`** from the data; never the array index or `Math.random()`.
 - **Never pass user content to `dangerouslySetInnerHTML`** without sanitizing it (DOMPurify), and never combine it with `children`.

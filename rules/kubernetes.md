@@ -6,6 +6,8 @@ paths:
   - "**/charts/**/*.{yaml,yml,tpl}"
   - "**/helm/**/*.{yaml,yml,tpl}"
   - "**/kustomization.{yaml,yml}"
+  - "**/overlays/**/*.{yaml,yml}"
+  - "**/Chart.yaml"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # Good practices: Kubernetes and Helm

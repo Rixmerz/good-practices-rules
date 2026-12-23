@@ -1,7 +1,6 @@
 ---
 paths:
-  - "**/*.html"
-  - "**/*.htm"
+  - "**/*.{html,htm,vue,svelte,astro,razor,cshtml}"
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # HTML and templates good practices: accessibility and HTML5
