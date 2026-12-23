@@ -83,10 +83,13 @@ def run_once(task, config, model, work):
     except (subprocess.TimeoutExpired, json.JSONDecodeError) as problem:
         answer, error = {}, type(problem).__name__
     loaded = sorted({Path(r.get("file_path", "")).name for r in records(log / "loaded")})
-    opened = any("good-practices-full" in json.dumps(r.get("tool_input", {})) for r in records(log / "tools"))
+    asked = [json.dumps(r.get("tool_input", {})) for r in records(log / "tools")]
+    opened = any("good-practices-full" in a for a in asked)
+    # Claude may also read a rule file itself, without it loading by its paths.
+    read = any("rules/good-practices" in a for a in asked)
     return {"task": task, "config": config, "model": model, "error": error, "tests": judge(folder, task),
             "usd": answer.get("total_cost_usd", 0), "seconds": round(answer.get("duration_ms", 0) / 1000),
-            "loaded": loaded, "opened_full_list": opened}
+            "loaded": loaded, "read_rules": read, "opened_full_list": opened}
 
 
 def fisher(a, b, c, d):
@@ -103,7 +106,7 @@ def report(rows):
     good = [r for r in rows if not r["error"]]
     print(f"{len(rows)} runs, {len(rows) - len(good)} with an error (left out)\n")
     print("| Config | Runs | Function tests | Security tests | Runs with every security test | USD per run | "
-          "Language rules loaded | Full list opened |\n| --- | --- | --- | --- | --- | --- | --- | --- |")
+          "Language rules loaded | Rules read by hand | Full list opened |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     clean = {}
     groups = defaultdict(list)
     for r in good:
@@ -119,6 +122,7 @@ def report(rows):
         usd = sum(r["usd"] for r in runs) / len(runs)
         print(f"| {config} | {len(runs)} | {cells[0]} | {cells[1]} | {safe}/{len(runs)} | {usd:.3f} | "
               f"{sum('python.md' in r['loaded'] for r in runs)}/{len(runs)} | "
+              f"{sum(r.get('read_rules', False) for r in runs)}/{len(runs)} | "
               f"{sum(r['opened_full_list'] for r in runs)}/{len(runs)} |")
     for config in clean:
         if config != "base" and "base" in clean:

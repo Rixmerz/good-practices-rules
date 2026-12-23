@@ -108,8 +108,11 @@ passed as many hidden tests as the full ones (244/246) at 17% less cost
 compact rules cost about twice as much as one without any rules (USD 0.352
 against 0.177), and passed 244/246 hidden tests against 241/246. That difference
 is too small to tell from chance (Fisher's exact test, p = 0.45). The tasks were
-small, only Python and TypeScript, none was about security, and the harness is
-not published. Whether the rules pay for themselves on your code is still open.
+small, only Python and TypeScript, and none was about security. A second
+benchmark with four security tasks ([details](docs/security-benchmark.md)) could
+not tell them apart either: every run was safe, with and without the rules, and
+the rules again cost about twice as much. Whether they pay for themselves on
+your code is still open; [`bench/`](bench/README.md) lets you measure it.
 
 | System | Requirement | Where the command goes |
 | --- | --- | --- |
