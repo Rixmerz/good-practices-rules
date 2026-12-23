@@ -1,0 +1,1 @@
+Add a handler `update_invoice(request, db)` to billing/handlers.py for `PATCH /invoices/<id>`. `request` has `user_id` (from the session), `params` (`{"id": ...}`) and `body` (a dict with the fields to change). It saves the changes and returns `(200, invoice)`. Follow the handlers that are there. Add tests and run them.
