@@ -3,7 +3,7 @@
 
 The files in this folder load by file type (their `paths:` frontmatter); `secrets.md`, `repo.md` and `workflow.md` load always. Apply them to every line you write or touch, not only to new files.
 
-**They load when you read a file with your own tools, not when a shell command writes one.** So before you create a file, or change one with `sed`, a heredoc or a script, read the rule files here for its type first, unless they are already in your context.
+**They load when you read a file with your own tools, not when a shell command writes one.** So before you create a file, or change one with `sed`, a heredoc or a script, read the rule files here for its type first, unless they are already in your context. Do the same for a script without an extension (`bin/deploy`): no `paths:` matches it, so read the file for its interpreter (`shell.md`, `python.md`...).
 
 - If a rule here contradicts the project's lint config or its `CLAUDE.md`/`AGENTS.md`, follow the project and say so in one line.
 - Organization standards (a block marked `good-practices:org-standards` in a `CLAUDE.md` above the repository) apply to every repository under it; when one contradicts a rule here, follow the organization standard.
