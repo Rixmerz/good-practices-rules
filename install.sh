@@ -76,6 +76,7 @@ SAME=0
 OBSOLETE=0
 BACKED_UP=0
 BACKUP_DIR=""
+FULL_RULES=""
 CHECK=0
 UPDATE=0
 ALL_PROJECTS=0
@@ -286,6 +287,23 @@ adopt_registry() {
   awk -F'\t' '$2 != "--user-scope"' "$old" >"$REGISTRY"
 }
 
+# One install at a time rewrites the registry: of two at once, the last would drop the other's line.
+# A file that bash itself creates only if absent (noclobber): macOS has no flock, and the mkdir of
+# Ubuntu 26.04 can succeed for two at once. A lock an interrupted install left is taken over after a minute.
+lock_registry() {
+  local lock="$REGISTRY.lock"
+  local tries=0
+  until (set -C; : >"$lock") 2>/dev/null; do
+    if [[ -n "$(find "$lock" -maxdepth 0 -mmin +1 2>/dev/null)" ]]; then
+      rm -f "$lock"
+      continue
+    fi
+    tries=$((tries + 1))
+    [[ $tries -lt 100 ]] || die "another install holds $lock; remove it if none is running"
+    sleep 0.1
+  done
+}
+
 # Record a finished install in the registry, one "path<TAB>options" line per target, for --all-projects.
 register_target() {
   local opts=""
@@ -295,6 +313,7 @@ register_target() {
     opts="--all"
   fi
   mkdir -p "$(dirname "$REGISTRY")"
+  lock_registry
   adopt_registry
   local tmp="$REGISTRY.tmp.$$"
   {
@@ -303,6 +322,7 @@ register_target() {
     printf '%s\t%s\n' "$TARGET" "$opts"
   } >"$tmp"
   mv "$tmp" "$REGISTRY"
+  rm -f "$REGISTRY.lock"
 }
 
 # Reinstall every registered target with the options it was installed with.
@@ -577,11 +597,23 @@ compact_rule() {
 }
 
 # Copy a rule's full list next to the installed rules, outside .claude/rules so it never loads by itself.
+# One edited since the install is backed up first, like a rule.
 put_full() {
   local src="$1"
   local dst="$2"
   grep -q '^## More rules to follow' "$src" || return 0
+  FULL_RULES="$FULL_RULES $(basename "$dst" .md)"
   cmp -s "$src" "$dst" && return 0
+  if [[ -f "$dst" ]] && edited "$dst"; then
+    local why="edited since the install"
+    [[ -f "$(dirname "$dst")/$SUMS_FILE" ]] || why="may have your edits"
+    echo "  ~ ${dst#"$TARGET"/} ($why; backed up to ${BACKUP_DIR#"$TARGET"/}/$FULL_SUB)"
+    BACKED_UP=$((BACKED_UP + 1))
+    if [[ $DRY -eq 0 ]]; then
+      mkdir -p "$BACKUP_DIR/$FULL_SUB"
+      cp -p "$dst" "$BACKUP_DIR/$FULL_SUB/"
+    fi
+  fi
   [[ $DRY -eq 0 ]] || return 0
   mkdir -p "$(dirname "$dst")"
   cp "$src" "$dst"
@@ -788,6 +820,8 @@ main() {
     pkg_version >"$BASE/$DEST_SUB/$VERSION_FILE"
     # shellcheck disable=SC2086 # one argument per rule name; they hold no spaces
     write_sums "$BASE/$DEST_SUB" $wanted
+    # shellcheck disable=SC2086 # as above
+    [[ -z "$FULL_RULES" ]] || write_sums "$BASE/$FULL_SUB" $FULL_RULES
     register_target
   fi
 
