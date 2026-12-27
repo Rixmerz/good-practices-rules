@@ -6,9 +6,10 @@ PKG="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INSTALL="$PKG/install.sh"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-# A fake HOME: installs record themselves in ~/.claude, which must not be the real one.
+# A fake HOME: installs record themselves in ~/.claude, which must not be the real one. Git's own variable
+# would send `git config --global` past it, to the real file.
 export HOME="$WORK/home"
-unset CLAUDE_CONFIG_DIR
+unset CLAUDE_CONFIG_DIR GIT_CONFIG_GLOBAL
 mkdir -p "$HOME"
 PASSED=0
 FAILED=0
@@ -308,7 +309,8 @@ check "the rule names Relay uses exist" "$missing<end>" "^<end>\$"
 # Languages where building a query or a command from input is possible say how to avoid it in the part that loads.
 missing=""
 for f in python typescript go java kotlin csharp php ruby rust scala swift powershell plsql sql; do
-  awk '/^## More rules to follow/{exit} {print}' "$PKG/rules/$f.md" | grep -qiE 'SQL|bind' || missing="$missing $f"
+  # Not a pipe: grep -q leaves at the first match, and awk then fails on the closed pipe now and then.
+  grep -qiE 'SQL|bind' <<<"$(awk '/^## More rules to follow/{exit} {print}' "$PKG/rules/$f.md")" || missing="$missing $f"
 done
 check "SQL injection is in the part that loads" "$missing<end>" "^<end>\$"
 
