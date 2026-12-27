@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Tests: the suite stays out of the real git config where `GIT_CONFIG_GLOBAL` is set, as some cloud environments do, and one check no longer fails at random.
+
 ## [0.15.0] - 2026-12-23
 
 ### Added
