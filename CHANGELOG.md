@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- An install replaced a full list you had edited (`.claude/good-practices-full/`) without a word. It now backs it up first and says so, like a rule.
+- Two installs at the same time could drop each other from the list of installs, and `--all-projects` skipped the lost one.
 - Tests: the suite stays out of the real git config where `GIT_CONFIG_GLOBAL` is set, as some cloud environments do, and one check no longer fails at random.
 
 ## [0.15.0] - 2026-12-23

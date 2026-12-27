@@ -226,6 +226,28 @@ printf '%s\t\n' "/prefix$a" >>"$REG"
 bash "$INSTALL" "$a" >/dev/null
 check "a path that ends like another is kept" "$(wc -l <"$REG" | tr -d ' ')" "^2\$"
 
+# Several installs at once: each rewrites the registry, and none may drop another's line.
+rm -f "$REG"
+for i in 1 2 3 4 5 6 7 8; do project "at-once/$i" a.py >/dev/null; done
+for i in 1 2 3 4 5 6 7 8; do bash "$INSTALL" "$WORK/at-once/$i" >/dev/null & done
+wait
+check "installs at the same time are all recorded" "$(grep -c "at-once/" "$REG")" "^8\$"
+check "and leave no lock" "$(names "$(dirname "$REG")" | grep -c lock || true)" "^0\$"
+# A lock left by an install that was interrupted.
+mkdir "$REG.lock"
+touch -t 202001010000 "$REG.lock"
+check "an old lock is taken over" "$(bash "$INSTALL" "$WORK/at-once/1")" "updated: 0"
+
+# An edited full list is backed up like a rule.
+p="$(project full-edits a.py)"
+bash "$INSTALL" "$p" >/dev/null
+echo "- mine" >>"$p/.claude/good-practices-full/python.md"
+check "says that an edited full list is replaced" "$(bash "$INSTALL" "$p")" "good-practices-full/python.md \(edited since the install; backed up"
+check "and keeps the edit" "$(tail -1 "$p"/.claude/good-practices-backup/*/good-practices-full/python.md)" "^- mine\$"
+rm -r "$p/.claude/good-practices-backup"
+bash "$INSTALL" "$p" >/dev/null
+check "a full list as installed needs no backup" "$(ls -d "$p"/.claude/good-practices-backup 2>/dev/null)<end>" "^<end>\$"
+
 # Full lists of rules the package dropped go to the backup too.
 printf 'old\nInstalled by good-practices-rules\n' >"$a/.claude/good-practices-full/gone.md"
 check "retires a full list the package no longer ships" "$(bash "$INSTALL" "$a")" "good-practices-full/gone.md \\(no longer"
