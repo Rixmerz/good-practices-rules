@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- `deno.md`, `fresh.md` and `hono.md` carry `priority: 80`: with little room, hook-n-hooks hands over the rules of the language first. Claude Code ignores the field.
+
 ### Fixed
 
 - Tests: the suite stays out of the real git config where `GIT_CONFIG_GLOBAL` is set, as some cloud environments do, and one check no longer fails at random.
