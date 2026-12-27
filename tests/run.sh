@@ -311,6 +311,15 @@ for f in "$PKG"/rules/*.md; do
 done
 check "every rule file is well formed" "$bad<end>" "^<end>\$"
 
+# With frontmatter that does not parse, Claude Code loads the rule everywhere, as if it had no paths.
+bad=""
+for f in "$PKG"/rules/*.md; do
+  [[ "$(head -1 "$f")" == "---" ]] || continue
+  odd="$(awk 'NR > 1 && /^---$/{exit} NR > 1' "$f" | grep -vE '^paths:$|^  - "[^"\\]+"$|^priority: [0-9]+$' || true)"
+  [[ -z "$odd" ]] || bad="$bad $(basename "$f"):$odd"
+done
+check "every frontmatter is plain YAML: quoted paths, and maybe a priority" "$bad<end>" "^<end>\$"
+
 # hook-n-hooks hands over the lowest priority first, in little room: a rule that applies only to some of the
 # files it matches ("Only for Deno: ...") must not take the place of the one for the language.
 bad=""
@@ -318,6 +327,22 @@ while IFS= read -r f; do
   grep -q '^priority: ' "$f" || bad="$bad $(basename "$f")"
 done < <(grep -lE '^Only for ' "$PKG"/rules/*.md)
 check "a rule for one framework says so with its priority" "$bad<end>" "^<end>\$"
+
+# Every extension the installer knows is in the paths of a rule it installs for it: if not, the rule sits
+# there and never loads.
+bad=""
+while IFS= read -r arm; do
+  paths=""
+  names="$(sed -n 's/.*echo "\([^"]*\)".*/\1/p' <<<"$arm")"
+  for name in $names; do
+    paths="$paths$(awk 'NR > 1 && /^---$/{exit} NR > 1' "$PKG/rules/$name.md")"$'\n'
+  done
+  while IFS= read -r ext; do
+    [[ "$ext" != @* ]] || continue
+    grep -qE "\\*\\.(\\{([^}]*,)?$ext(,[^}]*)?\\}|$ext)\"" <<<"$paths" || bad="$bad $ext"
+  done < <(sed 's/).*//; s/ //g' <<<"$arm" | tr '|' '\n')
+done < <(sed -n '/^rules_for() {/,/^}/p' "$INSTALL" | grep '[a-z]) echo "')
+check "a rule loads for every extension the installer knows" "$bad<end>" "^<end>\$"
 
 # Every name the installer can ask for exists, and every rule can be asked for.
 asked="$(sed -n '/^rules_for() {/,/^}/p' "$INSTALL" | sed -n 's/.*echo "\([a-z -]*\)".*/\1/p' | tr ' ' '\n' | sed '/^$/d' | sort -u)"

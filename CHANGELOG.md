@@ -8,12 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- `00-how-to.md`: a script without an extension matches no `paths:`, so its rules never load; read them first.
 - `deno.md`, `fresh.md` and `hono.md` carry `priority: 80`: with little room, hook-n-hooks hands over the rules of the language first. Claude Code ignores the field.
 
 ### Fixed
 
 - An install replaced a full list you had edited (`.claude/good-practices-full/`) without a word. It now backs it up first and says so, like a rule.
 - Two installs at the same time could drop each other from the list of installs, and `--all-projects` skipped the lost one.
+- Tests: every frontmatter parses, since one that does not makes Claude Code load the rule everywhere, and a rule loads for every extension the installer knows.
 - Tests: the suite stays out of the real git config where `GIT_CONFIG_GLOBAL` is set, as some cloud environments do, and one check no longer fails at random.
 
 ## [0.15.0] - 2026-12-23
