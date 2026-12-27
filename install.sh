@@ -288,13 +288,14 @@ adopt_registry() {
 }
 
 # One install at a time rewrites the registry: of two at once, the last would drop the other's line.
-# mkdir, because macOS has no flock. A lock an interrupted install left is taken over after a minute.
+# A file that bash itself creates only if absent (noclobber): macOS has no flock, and the mkdir of
+# Ubuntu 26.04 can succeed for two at once. A lock an interrupted install left is taken over after a minute.
 lock_registry() {
   local lock="$REGISTRY.lock"
   local tries=0
-  until mkdir "$lock" 2>/dev/null; do
+  until (set -C; : >"$lock") 2>/dev/null; do
     if [[ -n "$(find "$lock" -maxdepth 0 -mmin +1 2>/dev/null)" ]]; then
-      rmdir "$lock" 2>/dev/null || true
+      rm -f "$lock"
       continue
     fi
     tries=$((tries + 1))
@@ -321,7 +322,7 @@ register_target() {
     printf '%s\t%s\n' "$TARGET" "$opts"
   } >"$tmp"
   mv "$tmp" "$REGISTRY"
-  rmdir "$REGISTRY.lock"
+  rm -f "$REGISTRY.lock"
 }
 
 # Reinstall every registered target with the options it was installed with.
