@@ -4,6 +4,7 @@ paths:
   - "**/islands/**/*.{ts,tsx}"
   - "**/components/**/*.{ts,tsx}"
   - "**/fresh.config.ts"
+priority: 80
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # Good practices: Deno Fresh (1.x and 2.x)

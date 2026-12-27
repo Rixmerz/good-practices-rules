@@ -285,6 +285,14 @@ for f in "$PKG"/rules/*.md; do
 done
 check "every rule file is well formed" "$bad<end>" "^<end>\$"
 
+# hook-n-hooks hands over the lowest priority first, in little room: a rule that applies only to some of the
+# files it matches ("Only for Deno: ...") must not take the place of the one for the language.
+bad=""
+while IFS= read -r f; do
+  grep -q '^priority: ' "$f" || bad="$bad $(basename "$f")"
+done < <(grep -lE '^Only for ' "$PKG"/rules/*.md)
+check "a rule for one framework says so with its priority" "$bad<end>" "^<end>\$"
+
 # Every name the installer can ask for exists, and every rule can be asked for.
 asked="$(sed -n '/^rules_for() {/,/^}/p' "$INSTALL" | sed -n 's/.*echo "\([a-z -]*\)".*/\1/p' | tr ' ' '\n' | sed '/^$/d' | sort -u)"
 missing=""

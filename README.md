@@ -243,6 +243,8 @@ paths:
 ...
 ```
 
+A file that applies only to some of the files its `paths:` match, like the ones for a framework, starts with "Only for …" and adds `priority: 80` after `paths:`. [hook-n-hooks](https://github.com/Rixmerz/hook-n-hooks) hands over the lowest number first when a shell command writes a file and there is little room; without the field it is 50. Claude Code ignores it.
+
 ## License
 
 [MIT](LICENSE)

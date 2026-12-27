@@ -1,6 +1,7 @@
 ---
 paths:
   - "**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}"
+priority: 80
 ---
 <!-- Installed by good-practices-rules. Edit the package, not this copy: the next install replaces it. -->
 # Good practices: Hono 4.x
