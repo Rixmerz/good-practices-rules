@@ -229,12 +229,16 @@ check "a path that ends like another is kept" "$(wc -l <"$REG" | tr -d ' ')" "^2
 # Several installs at once: each rewrites the registry, and none may drop another's line.
 rm -f "$REG"
 for i in 1 2 3 4 5 6 7 8; do project "at-once/$i" a.py >/dev/null; done
-for i in 1 2 3 4 5 6 7 8; do bash "$INSTALL" "$WORK/at-once/$i" >/dev/null & done
+# With a mkdir that succeeds on a folder that exists, as Ubuntu 26.04's can when two run at once.
+mkdir -p "$WORK/loose"
+printf '#!/bin/sh\nexec "%s" -p "$@"\n' "$(command -v mkdir)" >"$WORK/loose/mkdir"
+chmod +x "$WORK/loose/mkdir"
+for i in 1 2 3 4 5 6 7 8; do PATH="$WORK/loose:$PATH" bash "$INSTALL" "$WORK/at-once/$i" >/dev/null & done
 wait
 check "installs at the same time are all recorded" "$(grep -c "at-once/" "$REG")" "^8\$"
 check "and leave no lock" "$(names "$(dirname "$REG")" | grep -c lock || true)" "^0\$"
 # A lock left by an install that was interrupted.
-mkdir "$REG.lock"
+: >"$REG.lock"
 touch -t 202001010000 "$REG.lock"
 check "an old lock is taken over" "$(bash "$INSTALL" "$WORK/at-once/1")" "updated: 0"
 
