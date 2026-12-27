@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-27
+
 ### Changed
 
 - `00-how-to.md`: a script without an extension matches no `paths:`, so its rules never load; read them first.
@@ -240,7 +242,8 @@ All notable changes to this project are documented here. The format follows
 - `install.sh --install-cmd`: puts a `good-practices` command on the PATH (macOS/Linux, Windows via Git Bash).
 - Safe updates: replaces its own files in place, backs up foreign ones, retires files a newer version drops.
 
-[Unreleased]: https://github.com/Rixmerz/good-practices-rules/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/Rixmerz/good-practices-rules/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.16.0
 [0.15.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.15.0
 [0.14.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.14.0
 [0.13.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.13.0
