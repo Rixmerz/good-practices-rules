@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `--frameworks`: installs into a project only the rules for the frameworks its manifests name (Deno, Fresh, Hono), to go with a global install.
+
+### Changed
+
+- `--user-scope` leaves out `deno.md`, `fresh.md` and `hono.md`, and moves the ones already installed to the backup. Claude Code chooses rules by file name alone, so they loaded in every TypeScript project, Angular included. Run `good-practices --frameworks` in the projects that use them.
+
 ## [0.16.0] - 2026-12-27
 
 ### Changed

@@ -93,7 +93,8 @@ good-practices                  # the current directory
 good-practices /path/to/project # only the languages found there
 good-practices --dry-run /path  # show what it would do
 good-practices --all /path      # every rule, regardless of extensions
-good-practices --user-scope     # every rule in ~/.claude, for every project
+good-practices --user-scope     # the rules in ~/.claude, for every project
+good-practices --frameworks .   # with a global install: add this project's Deno, Fresh or Hono rules
 ```
 
 Each file is installed with its top rules and a line pointing to its full
@@ -132,7 +133,7 @@ good-practices --update --all-projects   # pull, then refresh every project it i
 
 Each install writes the package version to `.claude/rules/good-practices/.version`, so `--check-update` can tell when a project's rules are older than the package. It also compares their content, and this clone with the repository's default branch, so changes that have no release yet show up too. It writes nothing; it needs `git` and network access to read the release tags. `--update` pulls the default branch, so it can bring changes that no release has yet; to stay on a release, check out its tag and don't use `--update`. It needs a clean `git clone`; if you downloaded a release archive instead, download the new one from [Releases](https://github.com/Rixmerz/good-practices-rules/releases).
 
-Each install also records its folder and options in `~/.claude/good-practices-projects`. When `CLAUDE_CONFIG_DIR` is set, that folder takes the place of `~/.claude` everywhere, as in Claude Code. `--all-projects` reinstalls every one of them with its own options (`--all`, `--user-scope`), and skips folders that are gone or no longer have the rules. Add `--dry-run` to see what it would do.
+Each install also records its folder and options in `~/.claude/good-practices-projects`. When `CLAUDE_CONFIG_DIR` is set, that folder takes the place of `~/.claude` everywhere, as in Claude Code. `--all-projects` reinstalls every one of them with its own options (`--all`, `--user-scope`, `--frameworks`), and skips folders that are gone or no longer have the rules. Add `--dry-run` to see what it would do.
 
 An install replaces its own files. It keeps their checksums in `.sums`, and when you edited one it says so and copies it to `.claude/good-practices-backup/` first. Keep your own rules in another file, such as `.claude/rules/my-rules.md`: Claude loads it too, and no install touches it.
 
@@ -206,9 +207,9 @@ Claude Code loads a `CLAUDE.md` from every folder above the one it opens, so the
 
 ## Global or per project
 
-`--user-scope` puts every rule in `~/.claude/rules/good-practices/`. Each language rule still loads only when Claude touches that language. A per-project install makes sense when you want to commit the rules for the whole team. Pick one: with both, Claude loads each rule twice (the installer warns about it).
+`--user-scope` puts the rules in `~/.claude/rules/good-practices/`. Each language rule still loads only when Claude touches that language. A per-project install makes sense when you want to commit the rules for the whole team. Pick one: with both, Claude loads each rule twice (the installer warns about it).
 
-`deno.md` and `hono.md` match every TypeScript file, because a framework can't be told apart by file name. A per-project install adds them only where the manifest names Deno or Hono; with `--user-scope` they load in every TypeScript project, and their first line tells Claude to ignore them when the project is not one of theirs.
+`deno.md`, `fresh.md` and `hono.md` are never global. Claude Code chooses a rule by file name alone, and a framework can't be told apart that way: there they would load in an Angular project too. A per-project install adds them where a manifest names the framework. With a global install, run `good-practices --frameworks` in those projects: it adds only these files, so nothing loads twice.
 
 ## Updating
 
