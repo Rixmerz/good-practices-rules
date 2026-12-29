@@ -2,7 +2,8 @@
 # Install good-practice rules for Claude Code into <path>/.claude for every technology found under <path>.
 #
 # Usage: install.sh [--dry-run] [--all] [path]         (path defaults to the current directory)
-#        install.sh --user-scope [--dry-run]           install every rule into ~/.claude, for all projects
+#        install.sh --user-scope [--dry-run]           install the rules into ~/.claude, for all projects
+#        install.sh --frameworks [--dry-run] [path]    add to a global install the framework rules <path> needs
 #        install.sh --install-cmd                   put the `good-practices` command on the PATH
 #        install.sh --check-update [path]           compare this package, the latest release and <path>'s rules
 #        install.sh --update [install options]      pull the newest version, then install as usual
@@ -24,8 +25,12 @@
 #
 #   --dry-run      show what it would do without writing
 #   --all          install every rule regardless of the extensions found
-#   --user-scope   install every rule into ~/.claude/rules/good-practices; each rule still loads only
-#                  when Claude touches its language (don't combine with a per-project install)
+#   --user-scope   install the rules into ~/.claude/rules/good-practices; each rule still loads only
+#                  when Claude touches its language (don't combine with a per-project install). Leaves out
+#                  the rules for one framework (Deno, Fresh, Hono): Claude Code chooses by file name
+#                  alone, so there they would load in every TypeScript project.
+#   --frameworks   install into <path> only the rules for the frameworks its manifests name, to go with
+#                  a global install, which has the rest
 #   --install-cmd  create `good-practices` (plus `good-practices.cmd` on Windows) in ~/.local/bin
 #                  (~/bin on Windows), or in $GOOD_PRACTICES_BIN. Run it again if you move this folder.
 #   --check-update show this package's version, the latest release on GitHub, and the version of the
@@ -68,6 +73,7 @@ readonly MAYBE_OUTPUT_DIRS="env build out target bin obj"
 DRY=0
 ALL=0
 USER_SCOPE=0
+FRAMEWORKS=0
 TARGET="."
 TARGET_SET=0
 NEW=0
@@ -184,6 +190,16 @@ edited() {
   local recorded
   recorded="$(sed -n "s|^$(basename "$1") ||p" "$(dirname "$1")/$SUMS_FILE" 2>/dev/null || true)"
   [[ "$recorded" != "$(sum_of "$1")" ]]
+}
+
+# True for a rule about one framework, which its `paths:` cannot tell from the rest of the language.
+for_one_framework() {
+  grep -qs '^Only for ' "$PKG/rules/$1.md"
+}
+
+# True when dir has rules of this package.
+has_rules() {
+  grep -qs "$MARK" "$1"/*.md
 }
 
 # Record the checksum of the rules just written to dir, for edited(). A rule this run did not write
@@ -311,6 +327,8 @@ register_target() {
     opts="--user-scope"
   elif [[ $ALL -eq 1 ]]; then
     opts="--all"
+  elif [[ $FRAMEWORKS -eq 1 ]]; then
+    opts="--frameworks"
   fi
   mkdir -p "$(dirname "$REGISTRY")"
   lock_registry
@@ -335,7 +353,7 @@ refresh_all() {
     [[ -n "$path" ]] || continue
     base="$path/.claude"
     [[ "$opts" != "--user-scope" ]] || base="$USER_CLAUDE"
-    if ! grep -qs "$MARK" "$base/$DEST_SUB/00-how-to.md"; then
+    if ! has_rules "$base/$DEST_SUB"; then
       echo "==> skip   : $path (no rules installed there any more)"
       skipped=$((skipped + 1))
       continue
@@ -564,16 +582,21 @@ put() {
 }
 
 # Move into the backup folder every file of ours that this version no longer ships, so a renamed or
-# removed rule never sits next to its replacement.
+# removed rule never sits next to its replacement. A global install also drops the rules for one framework.
 retire_obsolete() {
   local dir="$1"
   local backup="$2"
-  local file
+  local file why
   for file in "$dir"/*.md; do
     [[ -f "$file" ]] || continue
-    [[ ! -f "$PKG/rules/$(basename "$file")" ]] || continue
+    why="no longer in the package"
+    if [[ -f "$PKG/rules/$(basename "$file")" ]]; then
+      [[ $USER_SCOPE -eq 1 ]] || continue
+      for_one_framework "$(basename "$file" .md)" || continue
+      why="for one framework"
+    fi
     grep -q "$MARK" "$file" || continue
-    echo "  - ${file#"$TARGET"/} (no longer in the package; moved to ${backup#"$TARGET"/})"
+    echo "  - ${file#"$TARGET"/} ($why; moved to ${backup#"$TARGET"/})"
     OBSOLETE=$((OBSOLETE + 1))
     if [[ $DRY -eq 0 ]]; then
       mkdir -p "$backup"
@@ -727,6 +750,7 @@ main() {
       --all) ALL=1; PASS+=("$1") ;;
       --compact) ;; # the only mode since 0.8.0; accepted so older commands still work
       --user-scope) USER_SCOPE=1; PASS+=("$1") ;;
+      --frameworks) FRAMEWORKS=1; PASS+=("$1") ;;
       --install-cmd) install_cmd; exit 0 ;;
       --check-update) CHECK=1 ;;
       --update) UPDATE=1 ;;
@@ -751,6 +775,7 @@ main() {
     TARGET="$HOME"
     ALL=1
   fi
+  [[ $FRAMEWORKS -eq 0 || $ALL -eq 0 ]] || die "--frameworks takes only a path (and --dry-run)"
   [[ -d "$TARGET" ]] || die "directory not found: $TARGET"
   [[ -d "$PKG/rules" ]] || die "missing $PKG/rules"
   TARGET="$(cd "$TARGET" && pwd)"
@@ -781,8 +806,9 @@ main() {
   if [[ $ALL -eq 1 ]]; then
     local f
     for f in "$PKG"/rules/*.md; do
-      f="${f##*/}"
-      wanted="$wanted ${f%.md}"
+      f="$(basename "$f" .md)"
+      [[ $USER_SCOPE -eq 0 ]] || ! for_one_framework "$f" || continue
+      wanted="$wanted $f"
     done
   else
     while IFS= read -r token; do
@@ -794,6 +820,18 @@ main() {
     done < <(scan_tokens "$TARGET" | sort -u)
   fi
   wanted="$(echo "$wanted" | tr ' ' '\n' | sed '/^$/d' | sort -u | tr '\n' ' ')"
+  if [[ $FRAMEWORKS -eq 1 ]]; then
+    ! grep -qs "$MARK" "$BASE/$DEST_SUB/00-how-to.md" || die "$TARGET has its own install, framework rules included; refresh it without --frameworks"
+    local all_wanted="$wanted"
+    wanted=""
+    for token in $all_wanted; do
+      ! for_one_framework "$token" || wanted="$wanted $token"
+    done
+    if [[ -z "$wanted" ]] && ! has_rules "$BASE/$DEST_SUB"; then
+      echo "==> $TARGET names no framework that has its own rules; nothing to add"
+      return 0
+    fi
+  fi
 
   echo "==> target : $BASE"
   if [[ $USER_SCOPE -eq 1 ]]; then
@@ -834,10 +872,11 @@ main() {
       echo "    ${line#"$TARGET"/}"
     done <<<"$other"
   fi
-  if [[ $USER_SCOPE -eq 0 ]] && grep -qs "$MARK" "$USER_CLAUDE/$DEST_SUB/00-how-to.md"; then
+  if [[ $USER_SCOPE -eq 0 && $FRAMEWORKS -eq 0 ]] && grep -qs "$MARK" "$USER_CLAUDE/$DEST_SUB/00-how-to.md"; then
     echo "==> warning: the rules are also installed globally ($(tilde "$USER_CLAUDE/$DEST_SUB")); with both, Claude loads each rule twice."
     echo "    Keep one. Drop the global install: rm -r \"$USER_CLAUDE/$DEST_SUB\""
     echo "    or this project's:                rm -r \"$BASE/$DEST_SUB\""
+    echo "    and then add only its framework rules, if it has any: good-practices --frameworks \"$TARGET\""
   fi
   if [[ $USER_SCOPE -eq 1 ]]; then
     local dir dups=""
@@ -858,6 +897,7 @@ main() {
   fi
   if [[ $USER_SCOPE -eq 1 ]]; then
     echo "    They apply to every project from the next Claude Code session."
+    echo "    In a project that uses Deno, Fresh or Hono, add its rules with: good-practices --frameworks <path>"
   else
     echo "    Open Claude Code in $TARGET so it picks up the rules for every repo inside it."
   fi

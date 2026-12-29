@@ -263,7 +263,32 @@ a="$(project 'with space' a.py)"
 bash "$INSTALL" "$a" >/dev/null
 check "--user-scope names a project with spaces" "$(cd "$WORK" && bash "$INSTALL" --user-scope)" "^    $a/.claude/rules/good-practices\$"
 check "a global rule points into the home folder" "$(cat "$HOME/.claude/rules/good-practices/python.md")" "title: ~/.claude/good-practices-full/python.md\$"
+
+# A rule for one framework matches every TypeScript file: not global, only where a manifest names it.
+g="$HOME/.claude/rules/good-practices"
+check "a global install leaves the framework rules out" "$(names "$g")" "csharp.md css.md docker.md general.md"
+check "and keeps the rules that tell their files by name" "$(names "$g")" "angular.md .*react.md .*typescript.md"
+printf 'x\nInstalled by good-practices-rules\n' >"$g/hono.md"
+cp "$PKG/rules/hono.md" "$HOME/.claude/good-practices-full/hono.md"
+out="$(bash "$INSTALL" --user-scope)"
+check "it moves out one an older version installed" "$out" "rules/good-practices/hono.md \\(for one framework"
+check "with its full list" "$out" "good-practices-full/hono.md \\(for one framework"
+check "and keeps both in the backup" "$(cd "$HOME/.claude/good-practices-backup" && find . -name hono.md | wc -l | tr -d ' ')" "^2\$"
+a="$(project hono src/app.ts)"
+echo '{"dependencies":{"hono":"^4.0.0"}}' >"$a/package.json"
+check "--frameworks does not warn of a double load" "$(bash "$INSTALL" --frameworks "$a" | grep -c warning || true)" "^0\$"
+check "--frameworks adds only the framework's rules" "$(rules "$a")<end>" "^hono.md <end>\$"
+check "--all-projects refreshes them as they were" "$(bash "$INSTALL" --all-projects; rules "$a")" "^hono.md \$"
+check "a second --frameworks changes nothing" "$(bash "$INSTALL" --frameworks "$a")" "new: 0, updated: 0, unchanged: 1"
+a="$(project plain-angular angular.json src/x.component.ts)"
+echo '{"dependencies":{"@angular/core":"^21.0.0"}}' >"$a/package.json"
+check "--frameworks has nothing for Angular" "$(bash "$INSTALL" --frameworks "$a")" "nothing to add"
+check "and writes nothing" "$(names "$a")" "^angular.json package.json src \$"
+if bash "$INSTALL" --frameworks "$WORK/with space" >/dev/null 2>&1; then ko "--frameworks rejects a full install" "exit 0"; else ok "--frameworks rejects a full install"; fi
+if bash "$INSTALL" --frameworks --user-scope >/dev/null 2>&1; then ko "--frameworks rejects --user-scope" "exit 0"; else ok "--frameworks rejects --user-scope"; fi
 rm -r "$HOME/.claude/rules"
+rm -f "$REG"
+bash "$INSTALL" "$WORK/with space" >/dev/null
 export CLAUDE_CONFIG_DIR="$WORK/cfg dir"
 bash "$INSTALL" --user-scope >/dev/null
 check "--user-scope honours CLAUDE_CONFIG_DIR" "$(ls "$WORK/cfg dir/rules/good-practices")" "^python.md\$"
