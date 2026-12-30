@@ -181,7 +181,7 @@ my-project/
 | `.github/workflows/*.yml`, `action.yml` | github-actions |
 | YAML under `k8s/`, `kubernetes/`, `manifests/`, `charts/`, `helm/`, `overlays/`; `kustomization.yaml`, `Chart.yaml` | kubernetes |
 
-`secrets`, `repo`, `workflow` and `00-how-to` are always installed and always loaded (about 11 KB). Open Claude Code in the folder you installed into, so the rules cover every repo inside it.
+`secrets`, `repo`, `workflow` and `00-how-to` are always installed and always loaded (about 14 KB). Open Claude Code in the folder you installed into, so the rules cover every repo inside it.
 
 ## Linter configs
 

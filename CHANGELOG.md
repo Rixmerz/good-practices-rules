@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-29
+
+### Added
+
+- `workflow.md`: "Experiments and measurements", for work whose result nobody knows yet. It ends with a report and a budget, starts with a small pilot, freezes the design before the full size, and does not count the runs that chose the cases. It comes from a benchmark that went on for hours because its goal was a result ("no case is saturated") and not a report. The effect of the section has not been measured.
+- `workflow.md`: after an interruption, answer the user and wait for their reply; a hook or a goal that says to go on is not it.
+
 ## [0.16.0] - 2026-12-27
 
 ### Changed
@@ -242,7 +249,8 @@ All notable changes to this project are documented here. The format follows
 - `install.sh --install-cmd`: puts a `good-practices` command on the PATH (macOS/Linux, Windows via Git Bash).
 - Safe updates: replaces its own files in place, backs up foreign ones, retires files a newer version drops.
 
-[Unreleased]: https://github.com/Rixmerz/good-practices-rules/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/Rixmerz/good-practices-rules/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.17.0
 [0.16.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.16.0
 [0.15.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.15.0
 [0.14.0]: https://github.com/Rixmerz/good-practices-rules/releases/tag/v0.14.0

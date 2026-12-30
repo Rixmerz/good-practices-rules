@@ -15,6 +15,7 @@ Unlike the other files, these rules come from no linter: no tool can check them,
 - Make the smallest change that does what was asked. Don't refactor, rename or add options nobody requested.
 - Comments say what the code cannot: a constraint, a reason, a trap. Never the history of the change or the prompt.
 - One commit per request. In the body, say what was asked and why, in the user's terms.
+- When the user interrupts you, answer them first. If your answer asks them something, wait for theirs: a hook or a goal that tells you to go on is not it.
 
 ## Before saying it is done
 
@@ -36,6 +37,16 @@ Then:
 - Say which checks you ran, and which you could not run and why. Never report an unrun check as done.
 - Before merging a pull request, bring its branch up to date with the base branch and run the checks on that exact commit. When several are waiting, merge one at a time and repeat for the next: each can be green alone and break together (two migrations with one number, a test that uses a column another one dropped).
 - Never weaken, skip or delete a test to make it pass. If a test is wrong, say why before changing it.
+
+## Experiments and measurements
+
+For work whose result nobody knows yet: a benchmark, a calibration, a comparison, a search for a cause.
+
+- Before starting, say how it ends: with a report, whatever the result, and a budget in runs and hours. "Every case tells them apart" is a hope, not an end.
+- Pilot the whole path first, small and with its report. Fix what the pilot shows, freeze the design, then run the full size.
+- Runs used to choose or tune the cases are not the result. Measure again from zero, and say in the report how the cases were chosen: picking the ones that fail makes the success rate low by design.
+- Start with few runs at once and raise them while memory and CPU have room. A full machine spoils the times and kills the runs.
+- At the second change of design, or with half the budget gone and no report, stop and tell the user what is known.
 
 ## When a check fails
 
