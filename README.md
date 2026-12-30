@@ -24,7 +24,7 @@ The rules come from analyzers and linters, not from personal opinion. The top of
 
 A new rule needs a source from this table, or a new row for its tool. Practices that no tool checks don't belong here.
 
-The one exception is `workflow.md`: a short, always-loaded file on how to work (read before editing, no unrequested specs, working out which validations a request needs without being told, turning an unstated reason for a failed check into a requirement, and how to delegate). No tool can check those, so they are kept to one file and not mixed with the sourced rules.
+The one exception is `workflow.md`: a short, always-loaded file on how to work (read before editing, no unrequested specs, working out which validations a request needs without being told, running long commands in the background, turning an unstated reason for a failed check into a requirement, and how to delegate). No tool can check those, so they are kept to one file and not mixed with the sourced rules.
 
 ## Skills and subagents: when they pay
 
