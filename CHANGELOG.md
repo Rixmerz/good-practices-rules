@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `workflow.md`: "Long commands". What is known to be slow (full suites, builds, deploys, benchmarks) runs in the background instead of blocking the session, with what to do meanwhile and when its result counts. The effect of the section has not been measured.
+
 ## [0.17.0] - 2026-12-29
 
 ### Added

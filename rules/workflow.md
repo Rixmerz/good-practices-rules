@@ -17,6 +17,15 @@ Unlike the other files, these rules come from no linter: no tool can check them,
 - One commit per request. In the body, say what was asked and why, in the user's terms.
 - When the user interrupts you, answer them first. If your answer asks them something, wait for theirs: a hook or a goal that tells you to go on is not it.
 
+## Long commands
+
+A command in the foreground blocks you and the user until it ends.
+
+- Run in the background (`run_in_background`) what may take over a minute: a full test suite, a build, a large install, a CI run or deploy you follow, a migration, a benchmark. Servers and watchers too: stop yours when done.
+- Meanwhile, do work that does not depend on it. Don't edit the files it reads or start another command that needs the same lock, port or folder.
+- Nothing else to do? Say what is running and end the turn: you are told when it ends. No `sleep`, no polling.
+- Read its exit code and the end of its output before you report it or build on it.
+
 ## Before saying it is done
 
 The user rarely says how to validate a change. Deciding that is part of the task: work out from the kind of request what could be wrong, and check each of those things without being asked. Passing tests are one check, not the list.
